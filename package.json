@@ -1,6 +1,6 @@
 {
   "name": "fno-radar",
-  "version": "3.0.3",
+  "version": "3.1.0",
   "scripts": {
     "start": "ng serve --open",
     "build": "ng build && node tools/onefile.mjs",
@@ -14,6 +14,7 @@
     "@angular/core": "^22.3.0",
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
+    "@fontsource-variable/anek-gujarati": "^5.3.1",
     "@fontsource-variable/anek-latin": "^5.3.1",
     "lightweight-charts": "^5.4.0",
     "rxjs": "~7.8.0",

@@ -21,7 +21,7 @@ export type Habits = Out<'habits'>;
 export type OiView = Out<'oiView'>;
 export type Straddle = Out<'straddle'>;
 
-export const PAGES = ['market', 'signals', 'stocks', 'stock', 'options', 'strategy', 'charts', 'sectors', 'oi', 'trades', 'practice', 'alerts', 'costs', 'proof', 'settings'] as const;
+export const PAGES = ['market', 'signals', 'stocks', 'stock', 'options', 'strategy', 'charts', 'sectors', 'oi', 'trades', 'practice', 'alerts', 'costs', 'proof', 'settings', 'learn'] as const;
 export type Page = (typeof PAGES)[number];
 
 @Injectable({ providedIn: 'root' })
@@ -33,6 +33,8 @@ export class Api {
   readonly stopped = signal(false);
   readonly page = signal<Page>('market');
   readonly symbol = signal('NIFTY');
+  /** What the Learn page shows, and whether this person has opened it before. */
+  readonly topic = signal('start'); readonly learnt = signal(recall('learnt', false));
   readonly theme = signal<'dark' | 'light'>(document.documentElement.dataset['theme'] === 'light' ? 'light' : 'dark');
   readonly toasts = signal<{ id: number; title: string; text: string; symbol: string }[]>([]);
   readonly rows = computed(() => { const s = this.snap(); return new Map<string, Row>(s ? [...s.indices, ...s.rows].map((r) => [r.symbol, r]) : []); });
@@ -40,7 +42,7 @@ export class Api {
   constructor() {
     this.worker.onmessage = ({ data }) => { const w = this.waiting.get(data.id); this.waiting.delete(data.id); if (data.error) w?.fail(new Error(data.error)); else w?.ok(data.value); };
     this.worker.onerror = () => this.stopped.set(true);
-    const route = () => { const [, p, s] = location.hash.split('/'); if (s) this.symbol.set(decodeURIComponent(s)); this.page.set(PAGES.find((x) => x === p) ?? 'market'); scrollTo(0, 0); };
+    const route = () => { const [, p, s] = location.hash.split('/'); const page = PAGES.find((x) => x === p) ?? 'market'; if (page === 'learn') this.topic.set(s ?? 'start'); else if (s) this.symbol.set(decodeURIComponent(s)); this.page.set(page); scrollTo(0, 0); };
     addEventListener('hashchange', route); route();
     document.addEventListener('visibilitychange', () => { void this.call('hidden', document.hidden); if (!document.hidden) void this.refresh(); });
     // Browsers only allow sound after the person has touched the page

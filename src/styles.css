@@ -1,4 +1,5 @@
 @import '@fontsource-variable/anek-latin/standard.css';
+@font-face { font-family: 'Anek Gujarati Variable'; font-style: normal; font-display: swap; font-weight: 100 800; src: url('@fontsource-variable/anek-gujarati/files/anek-gujarati-gujarati-wght-normal.woff2') format('woff2-variations'); unicode-range: U+0951-0952, U+0964-0965, U+0A80-0AFF, U+200C-200D, U+25CC, U+A830-A839; }
 :root {
   color-scheme: dark; --bg: #0a1120; --panel: #121b2e; --raise: #1a2640; --line: #24334f; --ink: #eef3fc; --soft: #a0b0cc; --rail: #0d1627; --rail-ink: #a9b8d3; --brand: #ffc24b;
   --long: #45d6a0; --long-bg: #12372f; --short: #ff7b8e; --short-bg: #40202f; --amber: #ffc24b; --amber-bg: #392d14; --accent: #93abff; --on-accent: #0a1120; --r: 12px; --c: 8px; --shade: 0 18px 50px rgb(0 0 0 / .5);
@@ -9,7 +10,7 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.45 'Anek Latin Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums; touch-action: manipulation; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.45 'Anek Latin Variable', 'Anek Gujarati Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums; touch-action: manipulation; }
 button, input, select, textarea { font: inherit; color: inherit; font-variant-numeric: inherit; } a { color: inherit; }
 button, select, summary { cursor: pointer; } button:disabled { cursor: default; opacity: .5; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }

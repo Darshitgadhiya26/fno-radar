@@ -1,6 +1,6 @@
 # FNO Radar
 
-Live NSE prices, intraday signals with their real track record, option chain and strategy builder, screener, sector map, open interest build-up, multi chart, journal and paper trading. Angular 22 and TypeScript, no server.
+Live NSE prices, intraday signals with their real track record, option chain and strategy builder, screener, sector map, open interest build-up, multi chart, journal and paper trading. The Learn page explains every screen in Gujarati and English. Angular 22 and TypeScript, no server.
 
 ## Run
 
@@ -29,7 +29,8 @@ Open https://darshitgadhiya26.github.io/fno-radar/ in any browser, or download `
 - `src/engine/trades.ts`: paper trades and strategies
 - `src/engine/proof.ts`: the test result shown under Track record
 - `src/app`: the screens
+- `src/app/learn-text.ts`: every text of the Learn page, Gujarati first, then English
 
-Icons are from Lucide (ISC licence), charts use TradingView Lightweight Charts (Apache 2.0), the font is Anek Latin (OFL).
+Icons are from Lucide (ISC licence), charts use TradingView Lightweight Charts (Apache 2.0), the fonts are Anek Latin and Anek Gujarati (OFL).
 
 Not investment advice. The site cannot place orders.
