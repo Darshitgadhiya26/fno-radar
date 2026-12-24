@@ -198,7 +198,9 @@ export class Scanner {
   private oiScan = { busy: false, done: 0, total: 50, at: null as string | null, day: '', rows: [] as { symbol: string; chg: number; oi: number; turn: number }[] };
   oiView() { return this.oiScan; }
   async scanOi() {
-    if (this.oiScan.busy) return; const top = this.fno.map((x) => ({ x, r: this.row(x) })).sort((a, b) => b.r.turn - a.r.turn).slice(0, 50); this.oiScan = { ...this.oiScan, busy: true, done: 0, total: top.length }; const rows: typeof this.oiScan.rows = []; let day = '';
+    if (this.oiScan.busy) return; this.oiScan = { ...this.oiScan, busy: true, done: 0 };
+    for (let i = 0; i < 180 && this.fno.length < 150; i++) await sleep(500); // the busiest 50 are only known once most F&O stocks have loaded
+    const top = this.fno.map((x) => ({ x, r: this.row(x) })).sort((a, b) => b.r.turn - a.r.turn).slice(0, 50); this.oiScan = { ...this.oiScan, busy: true, done: 0, total: top.length }; const rows: typeof this.oiScan.rows = []; let day = '';
     try { await pool(top, 6, async ({ x, r }) => { const l = await this.futures(x.st, 0.5); this.oiScan = { ...this.oiScan, done: this.oiScan.done + 1 }; if (l) { day = l.day; if (l.oi !== null) rows.push({ symbol: r.symbol, chg: r2(l.chg), oi: r2(l.oi), turn: r.turn }); } }); this.oiScan = { ...this.oiScan, at: iso(this.feed.now), day, rows }; } finally { this.oiScan = { ...this.oiScan, busy: false }; }
   }
   /** The at-the-money call and put bought together, minute by minute: what the option market pays for movement. */
