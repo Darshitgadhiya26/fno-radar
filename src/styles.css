@@ -1,0 +1,36 @@
+@import '@fontsource-variable/anek-latin/standard.css';
+:root {
+  color-scheme: dark; --bg: #0a1120; --panel: #121b2e; --raise: #1a2640; --line: #24334f; --ink: #eef3fc; --soft: #a0b0cc; --rail: #0d1627; --rail-ink: #a9b8d3; --brand: #ffc24b;
+  --long: #45d6a0; --long-bg: #12372f; --short: #ff7b8e; --short-bg: #40202f; --amber: #ffc24b; --amber-bg: #392d14; --accent: #93abff; --on-accent: #0a1120; --r: 12px; --c: 8px; --shade: 0 18px 50px rgb(0 0 0 / .5);
+}
+:root[data-theme='light'] {
+  color-scheme: light; --bg: #e9eef4; --panel: #fff; --raise: #f0f4f9; --line: #d3dce8; --ink: #12264a; --soft: #52617b; --rail: #12264a; --rail-ink: #c3cfe4;
+  --long: #08775a; --long-bg: #d9efe7; --short: #bf2a45; --short-bg: #f9e0e4; --amber: #8f5500; --amber-bg: #ffefcf; --accent: #2b50d6; --on-accent: #fff; --shade: 0 18px 50px rgb(18 38 74 / .22);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.45 'Anek Latin Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums; touch-action: manipulation; }
+button, input, select, textarea { font: inherit; color: inherit; font-variant-numeric: inherit; } a { color: inherit; }
+button, select, summary { cursor: pointer; } button:disabled { cursor: default; opacity: .5; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+input:not([type='radio'], [type='checkbox'], [type='range']), select, textarea { background: var(--raise); border: 1px solid var(--line); padding: 8px 12px; border-radius: var(--c); min-width: 0; min-height: 40px; } input:hover, select:hover { border-color: var(--soft); }
+::placeholder { color: var(--soft); opacity: 1; }
+input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--accent); } input[type='range'] { accent-color: var(--accent); }
+h2 { margin: 0; font-size: 1.6rem; line-height: 1.15; font-weight: 700; font-stretch: 116%; text-wrap: balance; } h3 { margin: 0; font-size: 1.1rem; line-height: 1.25; font-weight: 650; font-stretch: 106%; } p { margin: 0; }
+.up { color: var(--long); } .dn { color: var(--short); } .soft { color: var(--soft); } .sm { font-size: .9rem; }
+.panel { min-width: 0; background: var(--panel); padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r); }
+.btn { background: transparent; border: 1px solid var(--line); color: var(--ink); min-height: 40px; padding: 7px 16px; border-radius: var(--c); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background .15s, border-color .15s; } .btn:hover:not(:disabled) { border-color: var(--accent); background: var(--raise); } .btn:active:not(:disabled) { background: var(--line); }
+.btn.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } .btn.main:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 86%, var(--ink)); } .btn.buy { background: var(--long-bg); border-color: transparent; color: var(--long); } .btn.sell { background: var(--short-bg); border-color: transparent; color: var(--short); } .btn.buy:hover:not(:disabled) { border-color: var(--long); } .btn.sell:hover:not(:disabled) { border-color: var(--short); }
+.icon { background: transparent; border: 0; width: 40px; height: 40px; display: inline-grid; place-items: center; border-radius: var(--c); color: var(--soft); } .icon:hover { background: var(--raise); color: var(--ink); } .icon[aria-pressed='true'] { color: var(--brand); }
+.link { background: none; border: 0; padding: 4px 0; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.warn { background: var(--amber-bg); color: var(--ink); border-radius: var(--c); padding: 10px 14px; } .warn::before { content: ''; display: inline-block; width: 9px; height: 9px; background: var(--amber); rotate: 45deg; margin-right: 10px; } .empty { color: var(--soft); padding: 20px 0; }
+.seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--raise); border-radius: 10px; max-width: 100%; overflow-x: auto; scrollbar-width: none; justify-self: start; } .seg button { background: none; border: 0; border-radius: 7px; min-height: 34px; padding: 4px 13px; color: var(--soft); white-space: nowrap; transition: background .15s; } .seg button:hover { color: var(--ink); } .seg [aria-pressed='true'] { background: var(--panel); color: var(--ink); font-weight: 650; box-shadow: 0 0 0 1px var(--line); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; } .chips button { background: transparent; border: 1px solid var(--line); border-radius: 99px; min-height: 36px; padding: 4px 14px; color: var(--soft); } .chips button:hover { border-color: var(--soft); color: var(--ink); } .chips [aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+.chg { display: inline-block; padding: 1px 8px; border-radius: 6px; font-weight: 650; white-space: nowrap; background: var(--raise); } .chg.up { background: var(--long-bg); } .chg.dn { background: var(--short-bg); }
+.verdict { font-size: .84rem; font-weight: 600; padding: 2px 9px; border-radius: 6px; background: var(--amber-bg); color: var(--amber); white-space: nowrap; } .verdict.works { background: var(--long-bg); color: var(--long); } .verdict.loses { background: var(--short-bg); color: var(--short); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sk { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); position: relative; overflow: hidden; } .sk::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, var(--raise) 50%, transparent 70%); translate: -100%; animation: sk 1.6s infinite; } @keyframes sk { to { translate: 100%; } }
+.fu { animation: fu .8s ease-out; } .fd { animation: fd .8s ease-out; } @keyframes fu { from { background: color-mix(in srgb, var(--long) 45%, transparent); } } @keyframes fd { from { background: color-mix(in srgb, var(--short) 45%, transparent); } }
+table { border-collapse: collapse; width: 100%; } * { scrollbar-color: var(--line) transparent; }
+@media (max-width: 760px) { h2 { font-size: 1.35rem; } .panel { padding: 14px; } .seg button { min-height: 38px; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

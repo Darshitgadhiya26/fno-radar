@@ -1,0 +1,29 @@
+{
+  "name": "fno-radar",
+  "version": "3.0.0",
+  "scripts": {
+    "start": "ng serve --open",
+    "build": "ng build && node tools/onefile.mjs",
+    "test": "node test/selftest.mjs"
+  },
+  "private": true,
+  "packageManager": "npm@10.9.9",
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@fontsource-variable/anek-latin": "^5.3.1",
+    "lightweight-charts": "^5.4.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2"
+  }
+}

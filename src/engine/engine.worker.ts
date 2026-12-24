@@ -1,0 +1,15 @@
+/// <reference lib="webworker" />
+import { UserError } from './core';
+import { Scanner } from './scanner';
+
+/** Runs off the main thread, so scanning hundreds of stocks never freezes the page. */
+const s = new Scanner(); type Args = any[]; // eslint-disable-line @typescript-eslint/no-explicit-any
+const calls: Record<string, (...a: Args) => unknown> = {
+  start: () => { void s.start(); }, hidden: (h) => { s.hidden = h; }, snapshot: () => s.snapshot(), search: (q) => s.search(q), stock: (x, f) => s.stock(x, f), oi: (x) => s.oi(x), options: (x, e) => s.options(x, e), replay: (x) => s.replay(x),
+  proof: () => s.proofView(), testHere: () => { void s.testHere(); }, useBuiltIn: () => s.useBuiltIn(), settings: () => s.settings(), saveSettings: (x) => s.saveSettings(x), trades: () => s.trades(), take: (i, k, e) => s.take(i, k, e), takeOwn: (x, k, d, st, t) => s.takeOwn(x, k, d, st, t), market: () => s.market(), habits: (x) => s.habits(x), oiView: () => s.oiView(), scanOi: () => { void s.scanOi(); }, straddle: (x, e) => s.straddle(x, e), takeStrategy: (...a) => (s.takeStrategy as (...q: Args) => unknown).apply(s, a), note: (i, t) => s.note(i, t), closeTrade: (i) => s.closeTrade(i),
+  star: (x) => s.star(x), addAlert: (x, p) => s.addAlert(x, p), dropAlert: (i) => s.dropAlert(i),
+};
+addEventListener('message', async ({ data: { id, name, args } }) => {
+  try { postMessage({ id, value: await calls[name](...args) }); }
+  catch (e) { if (!(e instanceof UserError)) console.error(e); postMessage({ id, error: e instanceof UserError ? e.message : 'Something went wrong. Reload the page.' }); }
+});
