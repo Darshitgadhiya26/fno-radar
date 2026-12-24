@@ -1,4 +1,4 @@
-import { Bars, DAY, OPEN, dayOf, lower, minuteOf, r2 } from './core';
+import { Bars, DAY, OPEN, dayOf, isoDay, lower, minuteOf, r2 } from './core';
 import { Series } from './signals';
 
 /** How many F&O stocks were up and down at each five-minute step of the session. */
@@ -32,4 +32,15 @@ export function habits(d: number[][]) {
     if (i > 1) { const y = pc / d[i - 2][4] - 1; if (y >= 0.02) { after.up[1]++; if (c > pc) after.up[0]++; } else if (y <= -0.02) { after.down[1]++; if (c > pc) after.down[0]++; } }
   }
   return { days: n, gapUp: g.up, gapDown: g.down, brk, week: week.map(([s, k]) => r2((s / Math.max(1, k)) * 100)), afterUp: after.up, afterDown: after.down };
+}
+
+/** The live feed sends open interest as a 32-bit number, so a very large count wraps round, even below zero. Yesterday's count shows how often. */
+export const unwrap = (oi: number, before: number) => oi + Math.max(oi < 0 ? 1 : 0, Math.round((before - oi) / 2 ** 32)) * 2 ** 32;
+
+/** Change in open positions between the last two finished sessions, this and next month's futures together. Only final counts are used: the live
+ *  count ran above the final one 119 times out of 120, and often pointed the other way. `oi` is null right after expiry, when a contract has just gone. */
+export function positions(near: number[][], next: number[][], ends = ''): { day: string; oi: number | null; chg: number } | null {
+  const y = near.at(-1), p = near.at(-2); if (!y || !p) return null; const on = (t: number) => next.find((c) => dayOf(c[0]) === dayOf(t))?.[6] ?? 0, now = y[6] + on(y[0]), was = p[6] + on(p[0]), day = isoDay(dayOf(y[0]));
+  const d = new Date(day + 'T00:00:00Z'), last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)); last.setUTCDate(last.getUTCDate() - ((last.getUTCDay() + 5) % 7)); const left = (+last - +d) / 864e5;
+  return { day, oi: (left >= 0 && left <= 1 && ends.slice(0, 7) > day.slice(0, 7)) || !(now > 0 && was > 0) ? null : (now / was - 1) * 100, chg: (y[4] / p[4] - 1) * 100 };
 }

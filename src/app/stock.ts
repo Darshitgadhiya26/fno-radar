@@ -27,7 +27,7 @@ const FRAMES = [['1', '1 min'], ['5', '5 min'], ['15', '15 min'], ['D', '1 year'
         @if (d(); as d) {
           <section class="panel">
             <h3>The chart leans {{ d.dir > 0 ? 'up' : 'down' }}, {{ abs(d.score) }} out of 100</h3>
-            <ul>@for (r of d.reasons; track $index) { <li [class.y]="r.side > 0" [class.x]="r.side < 0">{{ r.text }}</li> } @if (oi(); as o) { <li [class.y]="o.side * d.dir > 0" [class.x]="o.side * d.dir < 0">{{ o.text }} (futures open interest {{ sg(o.change, 1) }}%)</li> }</ul>
+            <ul>@for (r of d.reasons; track $index) { <li [class.y]="r.side > 0" [class.x]="r.side < 0">{{ r.text }}</li> } @if (oi(); as o) { <li [class.y]="o.side * d.dir > 0" [class.x]="o.side * d.dir < 0">On {{ dy(o.day, true) }} it {{ o.text }} (futures open interest {{ sg(o.change, 1) }}%)</li> }</ul>
             <p class="soft sm">This describes the last closed candle. It does not predict the next one.</p>
           </section>
         }

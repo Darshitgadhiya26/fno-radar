@@ -1,7 +1,7 @@
 import { BAR, Bars, CLOSE, DAY, DEFAULTS, MIN, OPEN, Rules, Stock, UserError, barStart, dayOf, emptyBars, iso, isoDay, join, lower, minuteOf, pool, r2, slice, sleep, validate } from './core';
 import { Feed, TokenError, lastDay } from './feed';
 import { LIQUID } from './liquid';
-import { breadth, habits, rotation } from './insight';
+import { breadth, habits, positions, rotation, unwrap } from './insight';
 import { impliedVol, maxPain, value, yearsTo } from './options';
 import { BAKED, Proof, line, range, runProof, verdictOf } from './proof';
 import { sectorOf } from './sectors';
@@ -195,11 +195,11 @@ export class Scanner {
   async habits(symbol: string) { const x = await this.slot(symbol); return habits(await this.feed.daily(x.st.key, 370)); }
 
   /** Futures positions of the busiest stocks against yesterday. Two requests each the first time, one after that, so it runs only when asked. */
-  private oiScan = { busy: false, done: 0, total: 50, at: null as string | null, rows: [] as { symbol: string; ltp: number; chg: number; oi: number; turn: number }[] };
+  private oiScan = { busy: false, done: 0, total: 50, at: null as string | null, day: '', rows: [] as { symbol: string; chg: number; oi: number; turn: number }[] };
   oiView() { return this.oiScan; }
   async scanOi() {
-    if (this.oiScan.busy) return; const top = this.fno.map((x) => ({ x, r: this.row(x) })).sort((a, b) => b.r.turn - a.r.turn).slice(0, 50); this.oiScan = { ...this.oiScan, busy: true, done: 0, total: top.length }; const rows: typeof this.oiScan.rows = [];
-    try { await pool(top, 6, async ({ x, r }) => { const l = await this.futures(x.st, 0.5); this.oiScan = { ...this.oiScan, done: this.oiScan.done + 1 }; if (l?.oi && l.prevOi) rows.push({ symbol: r.symbol, ltp: r.ltp, chg: r.chg, oi: r2((l.oi / l.prevOi - 1) * 100), turn: r.turn }); }); this.oiScan = { ...this.oiScan, at: iso(this.feed.now), rows }; } finally { this.oiScan = { ...this.oiScan, busy: false }; }
+    if (this.oiScan.busy) return; const top = this.fno.map((x) => ({ x, r: this.row(x) })).sort((a, b) => b.r.turn - a.r.turn).slice(0, 50); this.oiScan = { ...this.oiScan, busy: true, done: 0, total: top.length }; const rows: typeof this.oiScan.rows = []; let day = '';
+    try { await pool(top, 6, async ({ x, r }) => { const l = await this.futures(x.st, 0.5); this.oiScan = { ...this.oiScan, done: this.oiScan.done + 1 }; if (l) { day = l.day; if (l.oi !== null) rows.push({ symbol: r.symbol, chg: r2(l.chg), oi: r2(l.oi), turn: r.turn }); } }); this.oiScan = { ...this.oiScan, at: iso(this.feed.now), day, rows }; } finally { this.oiScan = { ...this.oiScan, busy: false }; }
   }
   /** The at-the-money call and put bought together, minute by minute: what the option market pays for movement. */
   async straddle(symbol: string, expiry: string) {
@@ -250,21 +250,18 @@ export class Scanner {
   }
   /** Futures positions against yesterday: are traders adding or leaving? */
   async oi(symbol: string) {
-    const x = await this.slot(symbol); if (!x.st.futKey) return null; const l = await this.futures(x.st); if (!l?.prevOi || !l.oi) return null; const chg = (l.oi / l.prevOi - 1) * 100, up = x.ltp >= x.prev, flat = Math.abs(chg) < 1;
-    return { change: r2(chg), fut: r2(l.ltp), side: flat ? 0 : up ? 1 : -1, text: flat ? 'Little change in open positions' : up ? (chg > 0 ? 'Price up with new positions: buyers are adding' : 'Price up but positions closing: short covering') : chg > 0 ? 'Price down with new positions: sellers are adding' : 'Price down and positions closing: buyers are leaving' };
+    const x = await this.slot(symbol); if (!x.st.futKey) return null; const l = await this.futures(x.st); if (!l || l.oi === null) return null; const up = l.chg >= 0, flat = Math.abs(l.oi) < 1;
+    return { day: l.day, change: r2(l.oi), side: flat ? 0 : up ? 1 : -1, text: flat ? 'saw little change in open positions' : up ? (l.oi > 0 ? 'closed up with new positions, so buyers were adding' : 'closed up while positions closed, so sellers were leaving') : l.oi > 0 ? 'closed down with new positions, so sellers were adding' : 'closed down while positions closed, so buyers were leaving' };
   }
 
-  /** Open positions in a stock's futures. In the last week traders move to next month's contract, so both months count together. */
-  private async futures(st: Stock, pri = 0) {
-    const a = await this.leg(st.futKey!, true, pri); if (!a || !st.futNext || !st.futEnds || Date.parse(st.futEnds + 'T00:00:00Z') - this.feed.now > 7 * DAY) return a;
-    const b = await this.leg(st.futNext, true, pri); return b?.oi && b.prevOi && a.prevOi ? { ...a, oi: a.oi + b.oi, prevOi: a.prevOi + b.prevOi } : a;
-  }
+  /** How a stock's futures positions changed in the last finished session: the exchange's final count, this and next month together. */
+  private async futures(st: Stock, pri = 0) { const [a, b] = await Promise.all([this.feed.daily(st.futKey!, 8, pri), st.futNext ? this.feed.daily(st.futNext, 8, pri).catch(() => []) : []]); return positions(a, b, st.futEnds); }
   /** One future or option: last price, volume and open interest, remembered for a minute. */
   private async leg(key: string, fresh = false, pri = 0): Promise<Leg | null> {
     const had = this.legs.get(key), age = had ? Date.now() - had.at : Infinity; if (age < (fresh ? 8000 : this.feed.gate.left > 700 ? 60000 : 180000) || this.legBusy.has(key)) return had ?? null; this.legBusy.add(key);
     try {
       const past = await this.feed.daily(key, 8, pri), y = past.at(-1), c = this.marketDay && minuteOf(this.feed.now) >= OPEN ? await this.feed.contract(key, pri) : null;
-      const l: Leg | null = c ? { ...c, prevOi: y?.[6] ?? 0, at: Date.now() } : y ? { ltp: y[4], vol: 0, oi: y[6], prevOi: past.at(-2)?.[6] ?? 0, at: Date.now() } : null; this.legs.set(key, l); return l;
+      const l: Leg | null = c ? { ...c, oi: unwrap(c.oi, y?.[6] ?? 0), prevOi: y?.[6] ?? 0, at: Date.now() } : y ? { ltp: y[4], vol: 0, oi: y[6], prevOi: past.at(-2)?.[6] ?? 0, at: Date.now() } : null; this.legs.set(key, l); return l;
     } catch { return had ?? null; } finally { this.legBusy.delete(key); }
   }
 
