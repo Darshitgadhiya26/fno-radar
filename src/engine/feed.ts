@@ -20,13 +20,26 @@ export class Feed {
   private async get(path: string, pri = 1, auth = false): Promise<Json> {
     for (let attempt = 0; ; attempt++) {
       await this.gate.wait(pri); let res: Response;
-      try { res = await fetch(API + path, { headers: { accept: 'application/json', ...(auth ? { authorization: 'Bearer ' + this.token } : {}) } }); }
-      catch { if (attempt >= 2) throw new UserError('No connection to the price service. Check your internet.'); await sleep(1500 * (attempt + 1)); continue; }
+      try { res = await fetch(API + path, { headers: { accept: 'application/json', ...(auth ? { authorization: 'Bearer ' + this.token } : {}) }, signal: timeout(20000) }); }
+      catch { if (attempt >= 2) throw new UserError(await this.why()); await sleep(1500 * (attempt + 1)); continue; }
       if (res.ok) return (await res.json()).data;
       if (res.status === 401 && auth) throw new TokenError('Upstox did not accept the token. Generate a new Analytics Token and paste it in Settings.');
       if ((res.status === 429 || res.status >= 500) && attempt < 3) { if (res.status === 429) this.gate.pause(20000); await sleep(4000 * (attempt + 1)); continue; }
-      throw new UserError(res.status === 429 ? 'The price service asked us to slow down. Prices will catch up in a few minutes.' : `The price service returned error ${res.status}.`);
+      if (res.status === 429 || res.status === 403) { this.trouble = 'refused'; throw new UserError(REFUSED + ` (Error ${res.status}.)`); }
+      throw new UserError(`The price service returned error ${res.status}.`);
     }
+  }
+
+  /** What went wrong the last time a request got no answer. */
+  trouble: 'offline' | 'refused' | 'unreachable' | null = null; private asked = 0; private reason: Promise<string> | null = null;
+  /** The browser hides the cause of a failed request. A second one that ignores the answer tells whether the server is there at all. */
+  private why() {
+    if (!this.reason || Date.now() - this.asked > 15000) { this.asked = Date.now(); this.reason = (async () => {
+      if (navigator.onLine === false) { this.trouble = 'offline'; return 'You are offline. Prices start again when the internet is back.'; }
+      try { await fetch(API + '/v2/market/holidays', { mode: 'no-cors', cache: 'no-store', signal: timeout(12000) }); this.trouble = 'refused'; return REFUSED; }
+      catch { this.trouble = 'unreachable'; return 'Upstox, the price service, could not be reached. A weak signal, an ad blocker, a VPN, private DNS or the mobile network can cause this. Switch between Wi-Fi and mobile data to find out.'; }
+    })(); }
+    return this.reason;
   }
 
   async lists(): Promise<Lists> {
@@ -118,11 +131,17 @@ export function readTicks(b: Uint8Array): { key: string; ltp: number; prev: numb
 }
 
 /** Keeps under several request limits at once. A quarter of each is kept free for what the person opens, so a tap never waits behind the scanner. */
+const REFUSED = 'Upstox, the price service, answered but refused this connection. It allows 2,000 requests in 30 minutes, and other tabs, or other people on the same mobile network, may count too. This often clears by itself.';
+const timeout = (ms: number) => ('timeout' in AbortSignal ? AbortSignal.timeout(ms) : undefined);
+
 export class Gate {
   private hits: number[] = []; private queue: { pri: number; go: () => void }[] = []; private busy = false; private until = 0;
   constructor(private limits: [number, number][]) {}
   private trim() { const n = Date.now(), long = Math.max(...this.limits.map((l) => l[1])); while (this.hits.length && n - this.hits[0] >= long) this.hits.shift(); return n; }
   get left() { this.trim(); return Math.max(...this.limits.map((l) => l[0])) - this.hits.length; }
+  /** Requests already used, kept between visits, so a reload does not start the half-hour limit again. */
+  used() { this.trim(); const m = new Map<number, number>(); for (const h of this.hits) { const k = Math.ceil(h / 10000) * 10000; m.set(k, (m.get(k) ?? 0) + 1); } return [...m]; }
+  resume(used: [number, number][]) { const n = Date.now(), all = used.filter(([t]) => t <= n + 10000).flatMap(([t, c]) => Array<number>(c).fill(Math.min(t, n))).sort((a, b) => a - b); if (all.length > this.hits.length) this.hits = all; }
   pause(ms: number) { this.until = Date.now() + ms; }
   wait(pri: number) { return new Promise<void>((go) => { const i = this.queue.findIndex((q) => q.pri > pri); this.queue.splice(i < 0 ? this.queue.length : i, 0, { pri, go }); void this.pump(); }); }
   private async pump() {

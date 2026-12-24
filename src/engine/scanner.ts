@@ -28,19 +28,29 @@ export class Scanner {
   async start() {
     this.rules = { ...DEFAULTS, ...(await load<Rules>('rules2')) }; this.feed.token = this.rules.token; await this.book.load(); this.started = Date.now();
     this.watch = new Set((await load<string[]>('watch')) ?? []); this.alerts = (await load<Alert[]>('alerts')) ?? []; this.own = (await load<Proof>('proof2')) ?? null; for (const r of (await load<Record_[]>('record3')) ?? []) this.record.set(r.id, r);
-    for (;;) { try { await this.session(); } catch (e) { if (!(e instanceof UserError)) console.error(e); this.phase = 'error'; this.text = e instanceof UserError ? e.message : 'The scanner stopped. Reload the page.'; await sleep(20000); } }
+    this.feed.gate.resume((await load<[number, number][]>('spent')) ?? []); setInterval(() => { if (!this.paused) void save('spent', this.feed.gate.used()); }, 3000); addEventListener('online', () => this.wake?.()); this.claim();
+    for (let fails = 0; ; ) {
+      if (this.paused) { this.phase = 'error'; this.trouble = 'tab'; this.text = 'FNO Radar is open in another tab. Only one tab reads prices at a time, so the request limit is not used up twice.'; await this.nap(864e5); continue; }
+      try { this.trouble = this.feed.trouble = null; await this.session(() => (fails = 0)); }
+      catch (e) { if (!(e instanceof UserError)) console.error(e); this.phase = 'error'; this.trouble = this.feed.trouble; this.text = e instanceof UserError ? e.message : 'The scanner stopped. Reload the page.'; await this.nap((this.trouble === 'refused' ? 60000 : 10000) * Math.min(++fails, 3)); }
+    }
   }
+  private trouble: 'offline' | 'refused' | 'unreachable' | 'tab' | null = null; private paused = false; private wake: (() => void) | null = null; private retryAt = 0;
+  private nap(ms: number) { this.retryAt = Date.now() + ms; return new Promise<void>((ok) => { const done = () => { clearTimeout(t); this.wake = null; ok(); }, t = setTimeout(done, ms); this.wake = done; }); }
+  /** The newest tab reads the prices. The tab that had them before stops and says so. */
+  private claim() { this.paused = false; if (navigator.locks) navigator.locks.request('fno-radar', { steal: true }, () => new Promise<void>(() => {})).catch(() => { this.paused = true; this.wake?.(); }); }
+  async retry() { if (this.paused) { this.claim(); this.feed.gate.resume((await load<[number, number][]>('spent')) ?? []); } this.wake?.(); }
 
   /** Runs one trading day, then returns so the next one starts clean. */
-  private async session() {
+  private async session(ready: () => void) {
     const now = this.feed.now; this.day = dayOf(now); this.phase = 'loading'; this.text = 'Loading the NSE stock list';
     const [lists, closed] = await Promise.all([this.feed.lists(), this.feed.holidays()]); this.all = lists.stocks; this.contracts = lists.contracts; this.closed = closed; this.slots.clear(); this.legs.clear(); this.told.clear(); this.lead = [];
     const by = new Map(this.all.map((s) => [s.symbol, s])), add = (st?: Stock) => { if (st && !this.slots.has(st.symbol)) this.slots.set(st.symbol, { st, hist: null, today: emptyBars(), at: 0, s: null, score: 0, setups: [], ltp: 0, ltpAt: 0, prev: 0, vol: 0, busy: false, bad: 0 }); };
     this.all.filter((s) => s.isIndex).forEach(add); for (const [symbol, name, key] of EXTRA) add({ symbol, name, key, futKey: null, lot: 1, isIndex: true, expiries: [] });
     this.watch.forEach((w) => add(by.get(w))); this.book.open.forEach((t) => add(by.get(t.symbol))); this.all.filter((s) => s.futKey).forEach(add); LIQUID.forEach((w) => add(by.get(w)));
     this.text = 'Reading the Nifty'; const n = this.slots.get('NIFTY')!; await this.refresh(n, 0); if (!n.s) throw new UserError('Nifty prices did not load. Check your internet and reload the page.');
-    this.phase = 'ready'; this.text = ''; if (this.book.open.length) void this.book.catchUp({ now, history: (k, a, b) => this.feed.history(k, a, b, 0), today: (k) => this.feed.today(k, 0) });
-    let alive = true; const same = () => alive && dayOf(this.feed.now) === this.day;
+    this.phase = 'ready'; this.text = ''; ready(); if (this.book.open.length) void this.book.catchUp({ now, history: (k, a, b) => this.feed.history(k, a, b, 0), today: (k) => this.feed.today(k, 0) });
+    let alive = true; const same = () => alive && !this.paused && dayOf(this.feed.now) === this.day;
     const worker = async () => { while (same()) { const j = this.next(); if (j) { j.busy = true; const f = !!j.st.futKey || j.st.isIndex; if (!f || !j.hist) for (let i = j.hist ? 1 : 0; i < 2; i++) (f ? this.spentLoad : this.spentOther).push(Date.now()); try { await this.refresh(j, 1); this.warning = null; } catch (e) { j.bad++; j.at = this.feed.now; if (e instanceof UserError) this.warning = e.message; else console.error(e); } j.busy = false; } else await sleep(250); } };
     this.useToken(); try { await Promise.all([...Array.from({ length: 10 }, worker), this.clock(same), this.bulk(same)]); } finally { alive = false; this.stopStream?.(); this.stopStream = null; this.ticks = false; }
   }
@@ -178,7 +188,7 @@ export class Scanner {
   snapshot() {
     const now = this.feed.now, ready = this.phase === 'ready', xs = [...this.slots.values()], day = this.book.day(now, this.rules), scan = xs.filter((x) => !EXTRA.some((e) => e[0] === x.st.symbol)), ev = this.events.splice(0), w = this.closed[isoDay(dayOf(now))];
     return {
-      phase: this.phase, text: this.text, warning: this.tokenBad ?? this.warning, now: iso(now), open: this.open, why: w ?? (this.marketDay ? null : 'Weekend'), next: this.nextOpen, sound: this.rules.sound, voice: this.rules.voice, capital: this.rules.capital, maxRisk: r2((this.rules.capital * this.rules.riskPct) / 100), dailyLossPct: this.rules.dailyLossPct, session: ready ? isoDay(this.sessionDay) : null, ticks: this.ticks, token: !!this.feed.token, done: scan.filter((x) => x.s).length, total: scan.length, listed: this.all.filter((s) => !s.isIndex).length, age: this.age(now),
+      phase: this.phase, text: this.text, trouble: this.trouble, retryIn: Math.max(0, Math.ceil((this.retryAt - Date.now()) / 1000)), warning: this.tokenBad ?? this.warning, now: iso(now), open: this.open, why: w ?? (this.marketDay ? null : 'Weekend'), next: this.nextOpen, sound: this.rules.sound, voice: this.rules.voice, capital: this.rules.capital, maxRisk: r2((this.rules.capital * this.rules.riskPct) / 100), dailyLossPct: this.rules.dailyLossPct, session: ready ? isoDay(this.sessionDay) : null, ticks: this.ticks, token: !!this.feed.token, done: scan.filter((x) => x.s).length, total: scan.length, listed: this.all.filter((s) => !s.isIndex).length, age: this.age(now),
       indices: xs.filter((x) => x.st.isIndex && x.s).map((x) => ({ ...this.row(x), spark: this.spark(x) })), rows: xs.filter((x) => !x.st.isIndex && x.s).map((x) => this.row(x)),
       extra: this.feed.token ? this.all.filter((s) => !s.isIndex && !this.slots.get(s.symbol)?.s && this.bulkRows.has(s.symbol)).map((s) => { const q = this.bulkRows.get(s.symbol)!; return { symbol: s.symbol, name: s.name, fno: !!s.futKey, sector: sectorOf(s.symbol), ltp: r2(q.ltp), chg: r2((q.ltp / q.prev - 1) * 100), score: 0, vol: 0, turn: Math.round((q.ltp * q.vol) / 1e7), gap: 0, rng: 50, at: null, tag: [] as string[], full: false, rsi: 0, adx: 0, vw: 0, d5: 0, used: 0 }; }) : [],
       setups: ready ? xs.flatMap((x) => this.signals(x).map((u) => this.view(x, u))).sort((a, b) => (a.time < b.time ? 1 : -1)) : [], day: { ...day, pnl: r2(day.pnl) }, sparks: this.sparks(xs), expiry: this.slots.get('NIFTY')?.st.expiries[0] ?? null, watch: [...this.watch], alerts: this.alerts, events: ev, kinds: each((k) => { const v = this.active.kinds[k]; return { verdict: verdictOf(v), n: v.last[0], win: v.last[1], avg: v.last[2] }; }),

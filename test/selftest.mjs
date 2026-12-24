@@ -41,4 +41,6 @@ check('The sector map puts strength on the right', last('Strong').x > 1 && last(
 const T = (d, c, oi) => [Date.UTC(2026, 11, d), c, c, c, c, 1, oi], roll = E.positions([T(22, 100, 132900000), T(23, 99, 94800000)], [T(22, 100, 31700000), T(23, 99, 68700000)], '2026-12-29'), after = E.positions([T(28, 100, 5e7), T(29, 101, 9e7)], [], '2027-01-26');
 check('Open interest adds both months, and skips expiry and split days', near(roll.oi, -0.67) && near(roll.chg, -1) && after.oi === null && roll.day === '2026-12-23' && E.positions([T(22, 56000, 2e5), T(23, 2968, 43e5)], [], '2026-12-29').oi === null, `${roll.oi.toFixed(2)}% where the live count said +29%`);
 check('A wrapped open interest count is put right', E.unwrap(-183800000, 4115000000) === 4111167296 && E.unwrap(99000000, 94800000) === 99000000 && E.unwrap(799200000, 5102400000) === 5094167296, 'IDEA, 24 Dec 2026');
+const g1 = new E.Gate([[5, 60000]]); for (let i = 0; i < 4; i++) await g1.wait(0); const g2 = new E.Gate([[5, 60000]]); g2.resume(g1.used()); g2.resume(g1.used());
+check('A reload keeps counting the same request limit', g2.left === 1, `${g2.left} of 5 left`);
 console.log(bad ? `${bad} check(s) failed.` : 'All checks passed.'); process.exit(bad);

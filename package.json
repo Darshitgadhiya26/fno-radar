@@ -1,6 +1,6 @@
 {
   "name": "fno-radar",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "scripts": {
     "start": "ng serve --open",
     "build": "ng build && node tools/onefile.mjs",
