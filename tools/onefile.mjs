@@ -1,8 +1,24 @@
-// Packs the built site into one HTML file that works from any address, or straight from a phone or computer.
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-const read = (f) => readFileSync('dist/' + f, 'utf8'), worker = readdirSync('dist').find((f) => /^worker-.*\.js$/.test(f)), safe = (s) => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
-let css = read('styles.css').replace(/@font-face\s*{[^}]*vietnamese[^}]*}/g, '').replace(/url\(["']?\.?\/?(media\/[^"')]+)["']?\)/g, (_, f) => `url(data:font/woff2;base64,${readFileSync('dist/' + f).toString('base64')})`);
-const icon = 'data:image/svg+xml;base64,' + readFileSync('dist/favicon.svg').toString('base64');
-const html = read('index.html').replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${css}</style>`).replace(/<link rel="modulepreload"[^>]*>/g, '').replace('favicon.svg', icon).replace(/<script src="main.js"[^>]*><\/script>/, () => `<script type="text/plain" id="engine">${safe(read(worker))}</script><script type="module">${safe(read('main.js'))}</script>`);
-if (/src="main|href="styles|media\//.test(html) || !html.includes('id="engine"')) throw new Error('something was left outside the file');
-writeFileSync('fno-radar.html', html); mkdirSync('docs', { recursive: true }); writeFileSync('docs/index.html', html); console.log('fno-radar.html', Math.round(html.length / 1024) + ' KB');
+// Packs the whole site into one HTML file that opens straight from a phone or computer, without a server.
+import { execSync } from 'node:child_process';
+import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+
+execSync('npx vite build', { env: { ...process.env, ONEFILE: '1' }, stdio: ['ignore', 'ignore', 'inherit'] });
+const files = readdirSync('dist/assets');
+const read = (test) => readFileSync('dist/assets/' + files.find((f) => test.test(f)), 'utf8');
+// A closing script tag inside the code would end the page early
+const safe = (s) => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
+const data = (f, type) => `data:${type};base64,${readFileSync(f).toString('base64')}`;
+const css = read(/^index-.*\.css$/)
+  .replace(/@font-face\s*{[^}]*vietnamese[^}]*}/g, '')
+  .replace(/url\(["']?\.?\/?(?:assets\/)?([^"')]+\.woff2)["']?\)/g, (_, f) => `url(${data('dist/assets/' + f, 'font/woff2')})`);
+const code = safe(read(/^index-.*\.js$/)).replace(/new URL\(["'`]\.?\/?([\w.-]+\.woff2)["'`],\s*import\.meta\.url\)\.href/g, (_, f) => `"${data('dist/assets/' + f, 'font/woff2')}"`);
+const html = readFileSync('dist/index.html', 'utf8')
+  .replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${css}</style>`)
+  .replace(/<link rel="modulepreload"[^>]*>/g, '')
+  .replace('./favicon.svg', data('public/favicon.svg', 'image/svg+xml'))
+  .replace(/<script type="module"[^>]*><\/script>/, '')
+  .replace('</body>', () => `<script type="text/plain" id="engine">${safe(read(/^engine-.*\.js$/))}</script><script type="module">${code}</script></body>`);
+if (/src="\.\/assets|href="\.\/assets|url\(\.?\/?assets/.test(html) || !html.includes('id="engine"')) throw new Error('something was left outside the file');
+writeFileSync('fno-radar.html', html);
+rmSync('dist', { recursive: true });
+console.log('fno-radar.html', Math.round(html.length / 1024) + ' KB');

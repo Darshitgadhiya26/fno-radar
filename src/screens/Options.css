@@ -1,0 +1,195 @@
+@scope (.c-options) to (:scope .part > *) {
+  :scope {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  :scope .head {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px 30px;
+    flex-wrap: wrap;
+    align-items: end;
+  }
+  :scope .pick {
+    display: flex;
+    gap: 8px 20px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  :scope .c-find {
+    width: 210px;
+  }
+  :scope .row {
+    display: flex;
+    gap: 10px 14px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  :scope .row .btn {
+    margin-left: auto;
+  }
+  @media (max-width: 760px) {
+    :scope .row .btn {
+      margin-left: 0;
+    }
+  }
+  :scope .strad {
+    display: grid;
+    gap: 10px;
+  }
+  :scope .plot {
+    position: relative;
+    height: 300px;
+  }
+  :scope .plot svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  :scope .ln,
+  :scope .avg {
+    fill: none;
+    stroke: var(--amber);
+    stroke-width: 2.4;
+    vector-effect: non-scaling-stroke;
+    stroke-linejoin: round;
+  }
+  :scope .avg {
+    stroke: var(--accent);
+    stroke-width: 1.6;
+    stroke-dasharray: 5 4;
+  }
+  :scope .plot span {
+    position: absolute;
+    right: 0;
+    background: var(--raise);
+    border-radius: 5px;
+    padding: 0 7px;
+    font-size: 0.88rem;
+  }
+  :scope .t {
+    top: 0;
+  }
+  :scope .b {
+    bottom: 0;
+  }
+  :scope .axis {
+    display: flex;
+    justify-content: space-between;
+  }
+  :scope .axis,
+  :scope .key {
+    color: var(--soft);
+    font-size: 0.88rem;
+  }
+  :scope .key i {
+    display: inline-block;
+    width: 18px;
+    height: 3px;
+    vertical-align: middle;
+    margin-right: 4px;
+  }
+  :scope .k1 {
+    background: var(--amber);
+  }
+  :scope .k2 {
+    background: var(--accent);
+    margin-left: 14px;
+  }
+  :scope .sum {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px 28px;
+  }
+  :scope .wrap {
+    padding: 0;
+    overflow-x: auto;
+  }
+  :scope table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  :scope th {
+    font-weight: 400;
+    color: var(--soft);
+    font-size: 0.92rem;
+    padding: 9px 10px;
+    text-align: right;
+  }
+  :scope td {
+    text-align: right;
+    padding: 5px 10px;
+    border-top: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  :scope th.k,
+  :scope td.k {
+    text-align: center;
+  }
+  :scope td.k {
+    font-weight: 700;
+    background: var(--wash);
+  }
+  :scope th.l,
+  :scope td.l {
+    text-align: left;
+  }
+  :scope th.l ~ th,
+  :scope td.l ~ td,
+  :scope .k + th,
+  :scope .k + td {
+    text-align: left;
+  }
+  :scope td.l ~ td,
+  :scope .k ~ td {
+    text-align: left;
+  }
+  :scope .px {
+    font-weight: 600;
+  }
+  :scope .itm {
+    background: color-mix(in srgb, var(--amber-bg) 60%, transparent);
+  }
+  :scope .atm td {
+    border-block: 2px solid var(--ink);
+  }
+  :scope .oi {
+    position: relative;
+    min-width: 120px;
+  }
+  :scope .oi i {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    right: 0;
+    background: var(--short-bg);
+  }
+  :scope .oi.l i {
+    right: auto;
+    left: 0;
+    background: var(--long-bg);
+  }
+  :scope .oi span {
+    position: relative;
+  }
+  @media (max-width: 860px) {
+    :scope .w {
+      display: none;
+    }
+    :scope .sum {
+      grid-template-columns: 1fr;
+    }
+    :scope td,
+    :scope th {
+      padding-inline: 7px;
+    }
+    :scope .oi {
+      min-width: 74px;
+    }
+    :scope .pick,
+    :scope .c-find {
+      width: 100%;
+    }
+  }
+}

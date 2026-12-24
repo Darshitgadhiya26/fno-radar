@@ -1,0 +1,349 @@
+@scope (.c-root) to (:scope .part > *) {
+  :scope {
+    display: grid;
+    grid-template-columns: 216px minmax(0, 1fr) 306px;
+    min-height: 100dvh;
+    align-items: start;
+  }
+  :scope .rail {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow-y: auto;
+    background: var(--rail);
+    color: var(--rail-ink);
+    padding: 16px 12px;
+    display: grid;
+    gap: 14px;
+    align-content: start;
+    scrollbar-width: none;
+    border-right: 1px solid var(--line);
+  }
+  :scope .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+    text-decoration: none;
+    font-size: 1.22rem;
+    font-weight: 750;
+    font-stretch: 118%;
+    padding: 2px 8px 6px;
+    white-space: nowrap;
+  }
+  :scope .rail nav {
+    display: grid;
+    gap: 14px;
+  }
+  :scope .rail h2 {
+    font-size: 0.88rem;
+    font-weight: 500;
+    font-stretch: 100%;
+    color: inherit;
+    opacity: 0.75;
+    padding: 0 10px 4px;
+  }
+  :scope .rail nav a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 38px;
+    padding: 4px 10px;
+    border-radius: var(--c);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  :scope .rail nav a:hover {
+    background: rgb(255 255 255 / 0.07);
+    color: #fff;
+  }
+  :scope .rail [aria-current] {
+    background: rgb(255 255 255 / 0.1);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 #ffc24b;
+  }
+  :scope .rail nav b {
+    margin-left: auto;
+    background: #ffc24b;
+    color: #12264a;
+    border-radius: 99px;
+    padding: 0 8px;
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+  :scope .body {
+    min-width: 0;
+  }
+  :scope header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 22px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  :scope .mark {
+    display: none;
+  }
+  :scope .c-find {
+    flex: 0 1 300px;
+  }
+  :scope header > .icon {
+    margin-left: auto;
+  }
+  :scope .tick {
+    display: flex;
+    gap: 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+    align-items: center;
+  }
+  :scope .tick a {
+    text-decoration: none;
+    color: var(--soft);
+  }
+  :scope .tick b {
+    color: var(--ink);
+    font-weight: 650;
+    border-radius: 4px;
+    padding: 0 3px;
+  }
+  :scope .state {
+    color: var(--soft);
+  }
+  :scope .state i {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--soft);
+    margin-right: 8px;
+  }
+  :scope .state i.on {
+    background: var(--long);
+  }
+  :scope main {
+    padding: 18px 22px 8px;
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 1560px;
+    margin: 0 auto;
+    outline: 0;
+  }
+  :scope footer {
+    color: var(--soft);
+    font-size: 0.9rem;
+    padding: 14px 22px 30px;
+    max-width: 1560px;
+    margin: 0 auto;
+  }
+  :scope .side {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow-y: auto;
+    border-left: 1px solid var(--line);
+    padding: 20px 10px;
+    background: var(--panel);
+  }
+  :scope .phone {
+    display: none;
+  }
+  :scope .toasts {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 80;
+    display: grid;
+    gap: 10px;
+    width: min(370px, calc(100vw - 28px));
+  }
+  :scope .toasts div {
+    background: var(--raise);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    display: flex;
+    align-items: start;
+    box-shadow:
+      var(--shade),
+      inset 4px 0 0 var(--brand);
+    overflow: hidden;
+  }
+  :scope .toasts a {
+    flex: 1;
+    padding: 11px 4px 12px 18px;
+    text-decoration: none;
+    display: grid;
+  }
+  :scope .toasts span {
+    color: var(--soft);
+  }
+  @media (max-width: 1500px) {
+    :scope {
+      grid-template-columns: 216px minmax(0, 1fr);
+    }
+    :scope .side {
+      display: none;
+    }
+  }
+  @media (max-width: 1120px) {
+    :scope {
+      grid-template-columns: 64px minmax(0, 1fr);
+    }
+    :scope .rail {
+      padding-inline: 8px;
+    }
+    :scope .rail span,
+    :scope .rail h2 {
+      display: none;
+    }
+    :scope .rail nav a {
+      justify-content: center;
+      padding: 4px;
+      position: relative;
+    }
+    :scope .rail nav b {
+      position: absolute;
+      top: 0;
+      right: 0;
+      padding: 0 5px;
+    }
+  }
+  :scope header > .theme {
+    margin-left: 0;
+  }
+  @media (max-width: 760px) {
+    :scope .theme {
+      display: none;
+    }
+    :scope {
+      display: block;
+    }
+    :scope .rail {
+      display: none;
+    }
+    :scope header {
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      padding: 8px 12px;
+    }
+    :scope .mark {
+      display: block;
+      font-weight: 750;
+      font-stretch: 116%;
+      font-size: 1.12rem;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    :scope .c-find {
+      flex: 1;
+      min-width: 0;
+    }
+    :scope header > .icon {
+      margin: 0;
+    }
+    :scope .tick {
+      order: 5;
+      flex: 1 0 100%;
+      font-size: 0.92rem;
+    }
+    :scope main {
+      padding: 12px 12px 8px;
+      gap: 12px;
+    }
+    :scope footer {
+      padding: 14px 12px 100px;
+    }
+    :scope .toasts {
+      right: 14px;
+      bottom: 84px;
+    }
+    :scope .phone {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 70;
+      background: var(--panel);
+      border-top: 1px solid var(--line);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    :scope .phone > a,
+    :scope .phone > button:not(.veil) {
+      background: none;
+      border: 0;
+      color: var(--soft);
+      text-decoration: none;
+      min-height: 58px;
+      padding: 7px 2px;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 2px;
+      font-size: 0.84rem;
+      position: relative;
+    }
+    :scope .phone > [aria-current],
+    :scope .phone > .cur,
+    :scope .phone > [aria-expanded='true'] {
+      color: var(--ink) !important;
+      font-weight: 650;
+    }
+    :scope .phone > [aria-current]::before,
+    :scope .phone > .cur::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      width: 34px;
+      height: 3px;
+      border-radius: 0 0 3px 3px;
+      background: var(--brand);
+    }
+    :scope .veil {
+      position: fixed;
+      inset: 0;
+      background: rgb(0 0 0 / 0.5);
+      border: 0;
+    }
+    :scope .sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 100%;
+      background: var(--panel);
+      border-top: 1px solid var(--line);
+      border-radius: 18px 18px 0 0;
+      padding: 16px 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    :scope .sheet a,
+    :scope .sheet button {
+      border: 0;
+      padding: 4px;
+      color: inherit;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 6px;
+      min-height: 76px;
+      border-radius: var(--r);
+      text-decoration: none;
+      background: var(--raise);
+      font-size: 0.92rem;
+      text-align: center;
+    }
+    :scope .sheet [aria-current] {
+      box-shadow: inset 0 0 0 2px var(--brand);
+    }
+  }
+}

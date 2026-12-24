@@ -1,0 +1,51 @@
+import { useMemo } from 'react';
+import { Page, clock, day, useApi } from '../api';
+import type { IconName } from '../parts/icons';
+
+const T = (id: Page & IconName, name: string) => ({ id, name });
+
+export const GROUPS = [
+  { name: 'Trade', tabs: [T('market', 'Market'), T('signals', 'Signals'), T('stocks', 'Stocks'), T('options', 'Options')] },
+  {
+    name: 'Analyse',
+    tabs: [T('strategy', 'Strategy builder'), T('charts', 'Multi chart'), T('sectors', 'Sectors'), T('oi', 'OI build-up')],
+  },
+  {
+    name: 'You',
+    tabs: [
+      T('learn', 'Learn'),
+      T('trades', 'Journal'),
+      T('practice', 'Practice'),
+      T('alerts', 'Alerts'),
+      T('costs', 'Costs'),
+      T('proof', 'Track record'),
+      T('settings', 'Settings'),
+    ],
+  },
+];
+
+export const TABS = GROUPS.flatMap((g) => g.tabs);
+
+/** What every top bar and menu needs to know, whatever it looks like. */
+export function useNav() {
+  const { snap, page } = useApi();
+  const here = page === 'stock' ? 'stocks' : page;
+  const strip = (snap?.indices ?? []).filter((i) => ['NIFTY', 'BANKNIFTY', 'VIX'].includes(i.symbol));
+  const running = useMemo(
+    () =>
+      snap ? snap.setups.filter((x) => (x.state === 'Ready' || x.state === 'Running') && snap.kinds[x.kind].verdict !== 'loses').length : 0,
+    [snap],
+  );
+  const state = !snap
+    ? 'Starting'
+    : snap.open
+      ? `Open, ${clock(snap.now)}`
+      : `${snap.why ? snap.why + ', c' : 'C'}losed. Opens ${day(snap.next, true)}, ${clock(snap.next)}`;
+  return { here, strip, running, state, open: !!snap?.open };
+}
+/** Puts the cursor in the search box of the top bar. */
+export function focusSearch() {
+  const box = document.querySelector<HTMLInputElement>('header input, [role=banner] input');
+  box?.focus();
+  box?.select();
+}

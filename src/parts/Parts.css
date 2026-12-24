@@ -1,0 +1,91 @@
+@scope (.c-ico) to (:scope .part > *) {
+  :scope {
+    display: inline-grid;
+  }
+  :scope svg {
+    display: block;
+  }
+  :scope.fill svg {
+    fill: currentColor;
+  }
+}
+
+@scope (.c-spark) to (:scope .part > *) {
+  :scope svg {
+    display: block;
+    width: 100%;
+    height: 34px;
+    overflow: visible;
+  }
+  :scope line {
+    stroke: var(--line);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  :scope polyline {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+@scope (.c-signal) to (:scope .part > *) {
+  :scope {
+    display: block;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+  }
+  :scope:hover {
+    border-color: var(--accent);
+  }
+  :scope a {
+    display: grid;
+    gap: 4px;
+    padding: 14px 16px 15px;
+    text-decoration: none;
+    height: 100%;
+  }
+  :scope .top {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  :scope b {
+    font-size: 1.15rem;
+    font-stretch: 108%;
+  }
+  :scope .side {
+    font-weight: 650;
+    font-size: 0.92rem;
+    padding: 0 9px;
+    border-radius: 6px;
+    color: var(--long);
+    background: var(--long-bg);
+  }
+  :scope .side.short {
+    color: var(--short);
+    background: var(--short-bg);
+  }
+  :scope .r {
+    margin-left: auto;
+    font-weight: 650;
+    font-size: 1.1rem;
+  }
+  :scope .sub {
+    color: var(--soft);
+    font-size: 0.92rem;
+    margin-bottom: 6px;
+  }
+  :scope .rec {
+    font-size: 0.88rem;
+    color: var(--soft);
+    margin-top: 8px;
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+}

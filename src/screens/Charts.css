@@ -1,0 +1,50 @@
+@scope (.c-charts) to (:scope .part > *) {
+  :scope {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  :scope .head,
+  :scope .row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px 20px;
+    flex-wrap: wrap;
+    align-items: end;
+  }
+  :scope .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 12px;
+  }
+  :scope section {
+    padding: 10px 12px !important;
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  :scope .bar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 40px;
+  }
+  :scope .bar .link {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration-style: dotted;
+  }
+  :scope .bar a {
+    margin-left: auto;
+    color: var(--accent);
+  }
+  :scope .bar b {
+    border-radius: 4px;
+    padding: 0 4px;
+  }
+  :scope .c {
+    height: 290px;
+    min-width: 0;
+  }
+}

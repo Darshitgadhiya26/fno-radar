@@ -1,0 +1,159 @@
+@scope (.c-sectors) to (:scope .part > *) {
+  :scope {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  :scope .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  :scope .map {
+    position: relative;
+    height: 480px;
+  }
+  :scope svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 6px;
+  }
+  :scope .a {
+    fill: var(--long-bg);
+    opacity: 0.55;
+  }
+  :scope .b {
+    fill: var(--short-bg);
+    opacity: 0.55;
+  }
+  :scope line {
+    stroke: var(--line);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+  :scope path {
+    fill: none;
+    stroke: var(--soft);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.3;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  :scope path.on {
+    stroke: var(--brand);
+    stroke-width: 3;
+    opacity: 1;
+  }
+  :scope .off {
+    opacity: 0.16 !important;
+  }
+  :scope .map button.off {
+    opacity: 0.45 !important;
+  }
+  :scope .map button {
+    position: absolute;
+    transform: translate(-8px, -50%);
+    background: none;
+    border: 0;
+    padding: 6px 6px 6px 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 650;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+  :scope .map button.flip {
+    transform: translate(calc(-100% + 8px), -50%);
+    flex-direction: row-reverse;
+    padding: 6px 0 6px 6px;
+  }
+  :scope .map i {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 4px solid var(--panel);
+    box-shadow: 0 0 0 1.5px var(--ink);
+  }
+  :scope .map .on i {
+    background: var(--brand);
+  }
+  :scope .q {
+    position: absolute;
+    color: var(--soft);
+    font-size: 0.9rem;
+  }
+  :scope .tl {
+    left: 10px;
+    top: 8px;
+  }
+  :scope .tr {
+    right: 10px;
+    top: 8px;
+  }
+  :scope .bl {
+    left: 10px;
+    bottom: 8px;
+  }
+  :scope .br {
+    right: 10px;
+    bottom: 8px;
+  }
+  :scope th {
+    font-weight: 400;
+    color: var(--soft);
+    font-size: 0.92rem;
+  }
+  :scope td,
+  :scope th {
+    text-align: right;
+    padding: 8px 6px;
+  }
+  :scope td {
+    border-top: 1px solid var(--line);
+  }
+  :scope th:first-child,
+  :scope td:first-child {
+    text-align: left;
+  }
+  :scope tbody tr {
+    cursor: pointer;
+  }
+  :scope tbody tr:hover,
+  :scope tr.on {
+    background: var(--raise);
+  }
+  :scope .stocks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  :scope .stocks a {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    background: var(--raise);
+    border-radius: var(--c);
+    text-decoration: none;
+  }
+  @media (max-width: 1000px) {
+    :scope .cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    :scope .map {
+      height: 380px;
+    }
+    :scope .w {
+      display: none;
+    }
+    :scope .map button {
+      font-size: 0.88rem;
+    }
+  }
+}

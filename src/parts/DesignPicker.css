@@ -1,0 +1,57 @@
+.c-designs {
+  display: grid;
+  gap: 10px;
+}
+.c-designs .looks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 620px;
+}
+.c-designs .look {
+  background: none;
+  border: 2px solid var(--line);
+  border-radius: var(--r);
+  padding: 0 0 10px;
+  text-align: left;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  overflow: hidden;
+}
+.c-designs .look:hover {
+  border-color: var(--soft);
+}
+.c-designs .look.on {
+  border-color: var(--accent);
+}
+.c-designs .look svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-bottom: 1px solid var(--line);
+}
+.c-designs .look > span {
+  padding: 0 12px;
+}
+.c-designs .name {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+.c-designs .name span {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.c-designs .mode {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+@media (max-width: 420px) {
+  .c-designs .name {
+    flex-direction: column;
+    gap: 0;
+  }
+}

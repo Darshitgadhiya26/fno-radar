@@ -1,0 +1,236 @@
+/* UI UX Pro Max: dark navy and amber, soft corners. */
+:root[data-design='pro'] {
+  --font: 'Anek Latin Variable', 'Anek Gujarati Variable', system-ui, sans-serif;
+  color-scheme: dark;
+  --bg: #0a1120;
+  --panel: #121b2e;
+  --raise: #1a2640;
+  --line: #24334f;
+  --ink: #eef3fc;
+  --soft: #a0b0cc;
+  --rail: #0d1627;
+  --rail-ink: #a9b8d3;
+  --brand: #ffc24b;
+  --long: #45d6a0;
+  --long-bg: #12372f;
+  --short: #ff7b8e;
+  --short-bg: #40202f;
+  --amber: #ffc24b;
+  --amber-bg: #392d14;
+  --accent: #93abff;
+  --on-accent: #0a1120;
+  --r: 12px;
+  --c: 8px;
+  --shade: 0 18px 50px rgb(0 0 0 / 0.5);
+}
+:root[data-design='pro'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #e9eef4;
+  --panel: #fff;
+  --raise: #f0f4f9;
+  --line: #d3dce8;
+  --ink: #12264a;
+  --soft: #52617b;
+  --rail: #12264a;
+  --rail-ink: #c3cfe4;
+  --long: #08775a;
+  --long-bg: #d9efe7;
+  --short: #bf2a45;
+  --short-bg: #f9e0e4;
+  --amber: #8f5500;
+  --amber-bg: #ffefcf;
+  --accent: #2b50d6;
+  --on-accent: #fff;
+  --shade: 0 18px 50px rgb(18 38 74 / 0.22);
+}
+:where([data-design='pro']) .btn {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  min-height: 40px;
+  padding: 7px 16px;
+  border-radius: var(--c);
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+:where([data-design='pro']) .btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--raise);
+}
+:where([data-design='pro']) .btn:active:not(:disabled) {
+  background: var(--line);
+}
+:where([data-design='pro']) .btn.main {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+:where([data-design='pro']) .btn.main:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 86%, var(--ink));
+}
+:where([data-design='pro']) .btn.buy {
+  background: var(--long-bg);
+  border-color: transparent;
+  color: var(--long);
+}
+:where([data-design='pro']) .btn.sell {
+  background: var(--short-bg);
+  border-color: transparent;
+  color: var(--short);
+}
+:where([data-design='pro']) .btn.buy:hover:not(:disabled) {
+  border-color: var(--long);
+}
+:where([data-design='pro']) .btn.sell:hover:not(:disabled) {
+  border-color: var(--short);
+}
+:where([data-design='pro']) .icon {
+  background: transparent;
+  border: 0;
+  width: 40px;
+  height: 40px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--c);
+  color: var(--soft);
+}
+:where([data-design='pro']) .icon:hover {
+  background: var(--raise);
+  color: var(--ink);
+}
+:where([data-design='pro']) .icon[aria-pressed='true'] {
+  color: var(--brand);
+}
+:where([data-design='pro']) .link {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+:where([data-design='pro']) .warn {
+  background: var(--amber-bg);
+  color: var(--ink);
+  border-radius: var(--c);
+  padding: 10px 14px;
+}
+:where([data-design='pro']) .warn::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: var(--amber);
+  rotate: 45deg;
+  margin-right: 10px;
+}
+:where([data-design='pro']) .seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--raise);
+  border-radius: 10px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  justify-self: start;
+}
+:where([data-design='pro']) .seg button {
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  min-height: 34px;
+  padding: 4px 13px;
+  color: var(--soft);
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+:where([data-design='pro']) .seg button:hover {
+  color: var(--ink);
+}
+:where([data-design='pro']) .seg [aria-pressed='true'] {
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 650;
+  box-shadow: 0 0 0 1px var(--line);
+}
+:where([data-design='pro']) .chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+:where([data-design='pro']) .chips button {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  min-height: 36px;
+  padding: 4px 14px;
+  color: var(--soft);
+}
+:where([data-design='pro']) .chips button:hover {
+  border-color: var(--soft);
+  color: var(--ink);
+}
+:where([data-design='pro']) .chips [aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+:where([data-design='pro']) .verdict {
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: var(--amber-bg);
+  color: var(--amber);
+  white-space: nowrap;
+}
+:where([data-design='pro']) .verdict.works {
+  background: var(--long-bg);
+  color: var(--long);
+}
+:where([data-design='pro']) .verdict.loses {
+  background: var(--short-bg);
+  color: var(--short);
+}
+@media (max-width: 760px) {
+  :where([data-design='pro']) .seg button {
+    min-height: 38px;
+  }
+}
+:where([data-design='pro']) input:not([type='radio'], [type='checkbox'], [type='range']),
+:where([data-design='pro']) select,
+:where([data-design='pro']) textarea {
+  background: var(--raise);
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  border-radius: var(--c);
+  min-width: 0;
+  min-height: 40px;
+}
+:where([data-design='pro']) input:hover,
+:where([data-design='pro']) select:hover {
+  border-color: var(--soft);
+}
+:where([data-design='pro']) ::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+:where([data-design='pro']) input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+:where([data-design='pro']) input[type='range'] {
+  accent-color: var(--accent);
+}

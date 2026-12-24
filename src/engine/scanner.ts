@@ -23,7 +23,7 @@ export class Scanner {
   private slots = new Map<string, Slot>(); private all: Stock[] = []; private contracts: Record<string, [number, string | null, string | null][]> = {}; private closed: Record<string, string> = {};
   private phase: 'loading' | 'ready' | 'error' = 'loading'; private text = 'Loading the NSE stock list'; private warning: string | null = null; private tokenBad: string | null = null; private kick = false; private ticks = false; private stopStream: (() => void) | null = null;
   private book = new TradeBook(); private legs = new Map<string, Leg | null>(); private legBusy = new Set<string>(); private watch = new Set<string>(); private alerts: Alert[] = []; private told = new Set<string>();
-  private own: Proof | null = null; private testing: string | null = null; private testError: string | null = null; private record = new Map<string, Record_>(); private day = 0; private quoteAt = 0; private started = 0;
+  private own: Proof | null = null; private testing: string | null = null; private testError: string | null = null; private record = new Map<string, Record_>(); private day = 0; private started = 0;
 
   async start() {
     this.rules = { ...DEFAULTS, ...(await load<Rules>('rules2')) }; this.feed.token = this.rules.token; await this.book.load(); this.started = Date.now();
@@ -155,7 +155,7 @@ export class Scanner {
   private async bulk(same: () => boolean) {
     while (same()) {
       if (this.feed.token && (this.open || !this.bulkRows.size)) try {
-        const q = await this.feed.quotes([...new Set([...this.all.map((s) => s.key), ...[...this.slots.values()].map((x) => x.st.key)])]), at = this.feed.now; this.quoteAt = at;
+        const q = await this.feed.quotes([...new Set([...this.all.map((s) => s.key), ...[...this.slots.values()].map((x) => x.st.key)])]), at = this.feed.now;
         for (const x of this.slots.values()) { const y = q.get(x.st.key); if (y) { this.price(x, y.ltp, at); x.prev = y.prev || x.prev; x.vol = y.vol || x.vol; } } for (const s of this.all) { const y = q.get(s.key); if (y) this.bulkRows.set(s.symbol, y); }
         // Big movers outside the usual list join the scan
         for (const s of this.all) { const y = q.get(s.key); if (y && !this.slots.has(s.symbol) && y.prev > 20 && Math.abs(y.ltp / y.prev - 1) > 0.03 && y.ltp * y.vol > 1e8 && this.slots.size < 900) this.addSlot(s); }

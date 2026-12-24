@@ -1,0 +1,60 @@
+@scope (.c-find) to (:scope .part > *) {
+  :scope {
+    position: relative;
+    display: block;
+  }
+  :scope .c-ico {
+    position: absolute;
+    left: 12px;
+    top: 11px;
+    color: var(--soft);
+    pointer-events: none;
+  }
+  :scope input {
+    width: 100%;
+    padding-left: 38px !important;
+  }
+  :scope ul {
+    position: absolute;
+    z-index: 60;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    min-width: 290px;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    box-shadow: var(--shade);
+    max-height: 60vh;
+    overflow: auto;
+  }
+  :scope li {
+    padding: 9px 12px;
+    cursor: pointer;
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    border-radius: var(--c);
+  }
+  :scope li span {
+    color: var(--soft);
+    font-size: 0.9rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+  :scope li i {
+    font-style: normal;
+    font-size: 0.84rem;
+    color: var(--accent);
+  }
+  :scope li:hover,
+  :scope li[aria-selected='true'] {
+    background: var(--raise);
+  }
+}

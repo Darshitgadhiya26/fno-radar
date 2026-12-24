@@ -1,0 +1,279 @@
+@scope (.c-strategy) to (:scope .part > *) {
+  :scope {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  :scope .head,
+  :scope .row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px 24px;
+    flex-wrap: wrap;
+    align-items: end;
+  }
+  :scope .pick {
+    display: flex;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+  }
+  :scope .pick .c-find {
+    width: 200px;
+  }
+  :scope .plans {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  :scope .plans button {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 12px;
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+    font-weight: 600;
+  }
+  :scope .plans button:hover {
+    border-color: var(--soft);
+  }
+  :scope .plans [aria-pressed='true'] {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 1px var(--brand);
+  }
+  :scope .plans svg {
+    width: 88px;
+    height: 44px;
+  }
+  :scope .plans line {
+    stroke: var(--line);
+    vector-effect: non-scaling-stroke;
+  }
+  :scope .plans path {
+    fill: none;
+    stroke: var(--amber);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  :scope .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 420px;
+    gap: 14px;
+    align-items: start;
+  }
+  :scope section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  :scope .leg .icon {
+    width: 32px;
+  }
+  :scope .m {
+    display: none;
+    font-weight: 400;
+    color: var(--soft);
+  }
+  :scope .nums {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  :scope .nums span {
+    display: block;
+    color: var(--soft);
+    font-size: 0.92rem;
+  }
+  :scope .nums b {
+    font-size: 1.3rem;
+    font-weight: 650;
+  }
+  :scope .plot {
+    position: relative;
+    height: 300px;
+    touch-action: pan-y;
+    cursor: crosshair;
+  }
+  :scope .plot svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+  :scope .exp {
+    fill: var(--raise);
+  }
+  :scope .g {
+    fill: var(--long-bg);
+  }
+  :scope .l {
+    fill: var(--short-bg);
+  }
+  :scope .z {
+    stroke: var(--soft);
+    vector-effect: non-scaling-stroke;
+  }
+  :scope .end {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  :scope .now {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-dasharray: 5 4;
+    vector-effect: non-scaling-stroke;
+  }
+  :scope .spot {
+    stroke: var(--amber);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+  :scope .cur {
+    stroke: var(--soft);
+    stroke-dasharray: 2 3;
+    vector-effect: non-scaling-stroke;
+  }
+  :scope .be {
+    position: absolute;
+    transform: translate(-50%, 6px);
+    background: var(--ink);
+    color: var(--bg);
+    border-radius: 5px;
+    padding: 0 7px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    pointer-events: none;
+  }
+  :scope .tip {
+    position: absolute;
+    top: 6px;
+    background: var(--raise);
+    border: 1px solid var(--line);
+    border-radius: var(--c);
+    padding: 6px 11px;
+    font-size: 0.92rem;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateX(-50%);
+  }
+  :scope .axis {
+    display: flex;
+    justify-content: space-between;
+    color: var(--soft);
+    font-size: 0.88rem;
+  }
+  :scope .key {
+    color: var(--soft);
+    font-size: 0.88rem;
+  }
+  :scope .key i {
+    display: inline-block;
+    width: 18px;
+    height: 3px;
+    vertical-align: middle;
+    margin: 0 4px 0 0;
+  }
+  :scope .k1 {
+    background: var(--ink);
+  }
+  :scope .k2 {
+    background: var(--accent);
+    margin-left: 14px !important;
+  }
+  :scope .k3 {
+    background: var(--raise);
+    height: 12px !important;
+    margin-left: 14px !important;
+    border: 1px solid var(--line);
+  }
+  :scope .leg {
+    display: grid;
+    grid-template-columns: 54px 92px 74px minmax(40px, 1fr) 58px 32px;
+    gap: 7px;
+    align-items: center;
+  }
+  :scope .leg .btn {
+    padding: 6px 4px;
+  }
+  :scope .leg select,
+  :scope .leg input {
+    padding-inline: 8px;
+    width: 100%;
+  }
+  :scope .px {
+    text-align: right;
+    font-weight: 600;
+  }
+  :scope .legs > .btn {
+    justify-self: start;
+  }
+  :scope .two {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  :scope .two input {
+    width: 100%;
+  }
+  :scope label {
+    display: grid;
+    gap: 4px;
+    color: var(--soft);
+    font-size: 0.92rem;
+  }
+  :scope .gap {
+    margin-top: 8px;
+  }
+  @media (max-width: 760px) {
+    :scope .leg input {
+      width: 58px;
+    }
+  }
+  @media (max-width: 1240px) {
+    :scope .cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 760px) {
+    :scope .nums {
+      grid-template-columns: 1fr 1fr;
+    }
+    :scope .plans {
+      grid-template-columns: 1fr 1fr;
+    }
+    :scope .plot {
+      height: 240px;
+    }
+    :scope .leg {
+      grid-template-columns: 58px minmax(0, 1fr) 84px 40px;
+    }
+    :scope .leg .icon {
+      width: 40px;
+    }
+    :scope .leg input {
+      grid-column: 1;
+    }
+    :scope .leg .px {
+      grid-column: 2;
+      text-align: left;
+    }
+    :scope .leg .icon {
+      grid-row: 1;
+      grid-column: 4;
+    }
+    :scope .m {
+      display: inline;
+    }
+    :scope .pick,
+    :scope .pick .c-find {
+      width: 100%;
+    }
+  }
+}

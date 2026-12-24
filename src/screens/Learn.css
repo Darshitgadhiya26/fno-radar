@@ -1,0 +1,369 @@
+@scope (.c-tx) to (:scope .part > *) {
+  :scope .b {
+    font-weight: 650;
+    color: var(--ink);
+  }
+}
+
+@scope (.c-learn) to (:scope .part > *) {
+  :scope {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    max-width: 860px;
+  }
+  :scope.gu {
+    line-height: 1.6;
+  }
+  :scope .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: 12px 24px;
+    flex-wrap: wrap;
+  }
+  :scope .head p {
+    margin-top: 4px;
+  }
+  :scope .tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  :scope .tabs a {
+    text-decoration: none;
+    color: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    min-height: 40px;
+    padding: 4px 16px;
+    display: inline-flex;
+    align-items: center;
+  }
+  :scope .tabs a:not([aria-current]):hover {
+    border-color: var(--soft);
+    color: var(--ink);
+  }
+  :scope .tabs [aria-current] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+  }
+  :scope section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  :scope h4 {
+    margin: 8px 0 0;
+    font-size: 1rem;
+    font-weight: 650;
+  }
+  :scope .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  :scope .n {
+    font-size: 1.1rem;
+  }
+  :scope .plain {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 9px;
+  }
+  :scope .plain li {
+    padding-left: 18px;
+    position: relative;
+  }
+  :scope .plain li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--brand);
+  }
+  :scope .bar {
+    height: 6px;
+    background: var(--raise);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  :scope .bar i {
+    display: block;
+    height: 100%;
+    background: var(--long);
+    transition: width 0.3s;
+  }
+  :scope .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  :scope .steps li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+  }
+  :scope .steps label {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 12px;
+    align-items: start;
+    cursor: pointer;
+    padding: 4px 0;
+  }
+  :scope .steps input {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+  }
+  :scope .steps .btn {
+    flex: none;
+  }
+  :scope .did .c-tx {
+    color: var(--soft);
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+  }
+  :scope .slide {
+    position: relative;
+    height: 44px;
+    margin-top: 4px;
+  }
+  :scope .slide input {
+    position: absolute;
+    z-index: 1;
+    inset: 0 -14px;
+    width: calc(100% + 28px);
+    height: 44px;
+    margin: 0;
+    opacity: 0;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  :scope .slide input:focus-visible + .track .dot {
+    outline: 3px solid var(--accent);
+    outline-offset: 4px;
+  }
+  :scope .track {
+    position: absolute;
+    inset: 8px 0 auto;
+    height: 28px;
+  }
+  :scope .track i {
+    position: absolute;
+    top: 10px;
+    height: 8px;
+    border-radius: 3px;
+  }
+  :scope .loss {
+    left: 0;
+    width: 33.333%;
+    background: var(--short);
+    opacity: 0.6;
+  }
+  :scope .gain {
+    left: 33.333%;
+    right: 0;
+    background: var(--long);
+    opacity: 0.6;
+  }
+  :scope .track .mark {
+    left: calc(33.333% - 1px);
+    width: 2px;
+    top: 4px;
+    height: 20px;
+    background: var(--ink);
+  }
+  :scope .dot {
+    position: absolute;
+    top: 0;
+    width: 28px;
+    height: 28px;
+    margin-left: -14px;
+    border-radius: 50%;
+    background: var(--short);
+    border: 4px solid var(--panel);
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+  :scope .dot.good {
+    background: var(--long);
+  }
+  :scope .try {
+    padding-inline: 24px;
+  }
+  :scope .ends {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+    font-weight: 600;
+  }
+  :scope .ends small {
+    display: block;
+    color: var(--soft);
+    font-weight: 400;
+  }
+  :scope .ends .mid {
+    position: absolute;
+    left: 33.333%;
+    transform: translateX(-50%);
+    text-align: center;
+  }
+  :scope .ends > :last-child {
+    text-align: right;
+  }
+  :scope .say {
+    font-size: 1.1rem;
+  }
+  :scope .say b {
+    font-size: 1.5rem;
+    margin-right: 6px;
+  }
+  :scope dl {
+    margin: 0;
+  }
+  :scope dl div {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 4px 18px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+  :scope dl div:first-child {
+    border: 0;
+  }
+  :scope dt {
+    font-weight: 650;
+  }
+  :scope dd {
+    margin: 0;
+  }
+  :scope .gap {
+    margin-right: 6px;
+  }
+  :scope .foot {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  :scope .acc {
+    display: grid;
+    gap: 8px;
+  }
+  :scope details {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    scroll-margin-top: 90px;
+  }
+  :scope summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 8px 16px;
+    list-style: none;
+    border-radius: var(--r);
+  }
+  :scope summary::-webkit-details-marker {
+    display: none;
+  }
+  :scope summary:hover {
+    background: var(--raise);
+  }
+  :scope summary > .c-ico {
+    color: var(--soft);
+  }
+  :scope .chev {
+    margin-left: auto;
+    transition: rotate 0.2s;
+  }
+  :scope [open] > summary .chev {
+    rotate: 90deg;
+  }
+  :scope .in {
+    padding: 4px 18px 18px;
+    display: grid;
+    gap: 8px;
+  }
+  :scope .look {
+    position: relative;
+    display: block;
+  }
+  :scope .look .c-ico {
+    position: absolute;
+    left: 13px;
+    top: 13px;
+    color: var(--soft);
+  }
+  :scope .look input {
+    width: 100%;
+    min-height: 46px;
+    padding-left: 40px;
+  }
+  :scope .quiz {
+    padding: 22px;
+  }
+  :scope .quiz h3 {
+    font-size: 1.25rem;
+    line-height: 1.45;
+  }
+  :scope .ans {
+    display: grid;
+    gap: 10px;
+  }
+  :scope .ans .btn {
+    justify-content: space-between;
+    text-align: left;
+    min-height: 50px;
+  }
+  :scope .ans .btn:disabled {
+    opacity: 1;
+  }
+  :scope .ans .ok {
+    border-color: var(--long);
+    background: var(--long-bg);
+  }
+  :scope .ans .no {
+    border-color: var(--short);
+    background: var(--short-bg);
+  }
+  @media (max-width: 760px) {
+    :scope .say {
+      min-height: 3.4em;
+    }
+    :scope dl div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    :scope .tabs {
+      gap: 6px;
+    }
+    :scope .tabs a {
+      padding: 4px 13px;
+    }
+    :scope .steps li {
+      flex-wrap: wrap;
+      gap: 4px 12px;
+    }
+    :scope .steps .btn {
+      margin-left: 36px;
+    }
+    :scope .try {
+      padding-inline: 20px;
+    }
+  }
+}

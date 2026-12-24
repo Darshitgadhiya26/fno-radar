@@ -1,0 +1,56 @@
+@scope (.c-practice) to (:scope .part > *) {
+  :scope {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  :scope .head {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px 30px;
+    flex-wrap: wrap;
+  }
+  :scope .score {
+    white-space: nowrap;
+  }
+  :scope .score b {
+    font-size: 1.3rem;
+    margin-left: 6px;
+  }
+  :scope .bar {
+    display: flex;
+    gap: 4px 20px;
+    flex-wrap: wrap;
+  }
+  :scope .res {
+    margin-left: auto;
+  }
+  :scope .chart {
+    height: 420px;
+    margin: 8px 0;
+  }
+  :scope .btns {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  :scope .gap {
+    flex: 1;
+  }
+  :scope .end {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  @media (max-width: 760px) {
+    :scope .chart {
+      height: 330px;
+    }
+    :scope .gap {
+      flex-basis: 100%;
+    }
+    :scope .btns .btn {
+      flex: 1;
+    }
+  }
+}

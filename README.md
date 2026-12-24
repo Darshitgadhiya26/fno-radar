@@ -1,17 +1,27 @@
 # FNO Radar
 
-Live NSE prices, intraday signals with their real track record, option chain and strategy builder, screener, sector map, open interest build-up, multi chart, journal and paper trading. The Learn page explains every screen in Gujarati and English. Angular 22 and TypeScript, no server.
+Live NSE prices, intraday signals with their real track record, option chain and strategy builder, screener, sector map, open interest build-up, multi chart, journal and paper trading. The Learn page explains every screen in Gujarati and English. React 19 and TypeScript, no server.
+
+## Two designs
+
+Settings has a **Design** choice, remembered in the browser:
+
+- **UI UX Pro Max**: navy and amber, soft cards, menu on the side. The default.
+- **Astryx**: Meta's open-source design system. White and concrete, sharp corners, tabs on top. Downloaded only when picked.
+
+Each works in dark and light. Screens are written once with the building blocks in `src/design/kit.tsx` (Button, Seg, Num, Pick and so on). `src/design/pro` and `src/design/astryx` each supply their own version of those blocks, so a third design is one more folder.
 
 ## Run
 
-Open https://darshitgadhiya26.github.io/fno-radar/ in any browser, or download `docs/index.html` and open it. That one file is the whole site.
+Open https://darshitgadhiya26.github.io/fno-radar/ in any browser.
 
 ## Change it
 
     npm install
     npm start        # development server
+    npm run check    # types only
     npm test         # proves the engine cannot see the future and finds no edge in random prices
-    npm run build    # writes a new docs/index.html, which GitHub Pages serves
+    npm run build    # writes docs/, which GitHub Pages serves, and fno-radar.html, the whole site in one file
 
 ## Where prices come from
 
@@ -21,16 +31,19 @@ Open https://darshitgadhiya26.github.io/fno-radar/ in any browser, or download `
 
 ## Parts
 
-- `src/engine/feed.ts`: prices, request limits, live ticks
-- `src/engine/signals.ts`: indicators and the six signal types
-- `src/engine/scanner.ts`: decides what to read next and what the screens show
-- `src/engine/charges.ts`: brokerage, taxes and slippage, rates in force since 1 April 2026
-- `src/engine/insight.ts`: market breadth, sector rotation and stock habits
-- `src/engine/trades.ts`: paper trades and strategies
-- `src/engine/proof.ts`: the test result shown under Track record
-- `src/app`: the screens
-- `src/app/learn-text.ts`: every text of the Learn page, Gujarati first, then English
+- `src/main.tsx`: loads the chosen design. `src/App.tsx`: picks the page, and shows loading and error messages
+- `src/api.ts`: the shared state (`useApi`) and the line to the engine. `src/hooks.ts`: repeated loading
+- `src/screens`: one file and one stylesheet per page. `src/parts`: chart, search, cards
+- `src/screens/learn-text.ts`: every text of the Learn page, Gujarati first, then English
+- `src/engine`: runs in a web worker and knows nothing about React
+  - `feed.ts`: prices, request limits, live ticks
+  - `signals.ts`: indicators and the six signal types
+  - `scanner.ts`: decides what to read next and what the screens show
+  - `charges.ts`: brokerage, taxes and slippage, rates in force since 1 April 2026
+  - `insight.ts`: market breadth, sector rotation and stock habits
+  - `trades.ts`: paper trades and strategies
+  - `proof.ts`: the test result shown under Track record
 
-Icons are from Lucide (ISC licence), charts use TradingView Lightweight Charts (Apache 2.0), the fonts are Anek Latin and Anek Gujarati (OFL).
+Icons are from Lucide (ISC licence), charts use TradingView Lightweight Charts (Apache 2.0), Astryx is by Meta (MIT), the fonts are Anek Latin, Anek Gujarati and Hanken Grotesk (OFL).
 
 Not investment advice. The site cannot place orders.

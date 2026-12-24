@@ -1,0 +1,66 @@
+@scope (.c-signals) to (:scope .part > *) {
+  :scope {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  :scope .head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px 24px;
+    flex-wrap: wrap;
+    align-items: end;
+  }
+  :scope .kinds {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  :scope .kinds button {
+    text-align: left;
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 10px 14px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 3px 10px;
+    align-content: start;
+  }
+  :scope .kinds [aria-pressed='true'] {
+    background: var(--panel);
+    border-color: var(--brand);
+    box-shadow: 0 0 0 1px var(--brand);
+  }
+  :scope small {
+    grid-column: 1 / -1;
+    font-size: 0.88rem;
+    line-height: 1.35;
+    color: var(--soft);
+  }
+  :scope .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 10px;
+  }
+  :scope .btn {
+    justify-self: start;
+  }
+  @media (max-width: 1000px) {
+    :scope .kinds {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 760px) {
+    :scope .kinds {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    :scope .kinds [aria-pressed='false'] small {
+      display: none;
+    }
+    :scope .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+}

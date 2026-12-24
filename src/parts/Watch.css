@@ -1,0 +1,69 @@
+@scope (.c-watch) to (:scope .part > *) {
+  :scope {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+  }
+  :scope h2 {
+    font-size: 1.05rem;
+    padding: 0 10px 8px;
+  }
+  :scope a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 56px 86px;
+    gap: 10px;
+    align-items: center;
+    padding: 7px 10px;
+    text-decoration: none;
+    border-radius: var(--c);
+  }
+  :scope a:hover,
+  :scope a[aria-current] {
+    background: var(--raise);
+  }
+  :scope b {
+    font-weight: 650;
+  }
+  :scope small {
+    display: block;
+    font-size: 0.84rem;
+    color: var(--soft);
+    line-height: 1.2;
+  }
+  :scope small.up {
+    color: var(--long);
+  }
+  :scope small.dn {
+    color: var(--short);
+  }
+  :scope .n {
+    white-space: nowrap;
+    min-width: 0;
+  }
+  :scope .n b {
+    display: inline-block;
+    vertical-align: bottom;
+    max-width: calc(100% - 16px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  :scope .p {
+    text-align: right;
+  }
+  :scope .p b {
+    border-radius: 4px;
+    padding: 0 3px;
+    margin-right: -3px;
+  }
+  :scope i {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    background: var(--brand);
+    rotate: 45deg;
+    margin-left: 7px;
+  }
+  :scope p {
+    padding: 10px;
+  }
+}
