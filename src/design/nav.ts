@@ -14,11 +14,13 @@ export const GROUPS = [
     name: 'You',
     tabs: [
       T('learn', 'Learn'),
+      T('risk', 'Risk Manager'),
       T('trades', 'Journal'),
       T('practice', 'Practice'),
       T('alerts', 'Alerts'),
       T('costs', 'Costs'),
       T('proof', 'Track record'),
+      T('health', 'Data Health'),
       T('settings', 'Settings'),
     ],
   },
@@ -41,7 +43,7 @@ export function useNav() {
     : snap.open
       ? `Open, ${clock(snap.now)}`
       : `${snap.why ? snap.why + ', c' : 'C'}losed. Opens ${day(snap.next, true)}, ${clock(snap.next)}`;
-  return { here, strip, running, state, open: !!snap?.open };
+  return { here, strip, running, state, open: !!snap?.open, fresh: snap?.open ? snap.fresh : null };
 }
 /** Puts the cursor in the search box of the top bar. */
 export function focusSearch() {

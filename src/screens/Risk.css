@@ -1,0 +1,133 @@
+@scope (.c-risk) to (:scope .part > *) {
+  :scope {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    max-width: 980px;
+  }
+  :scope section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    align-content: start;
+  }
+  :scope .cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  :scope label {
+    display: grid;
+    gap: 3px;
+  }
+  :scope .i {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    color: var(--soft);
+  }
+  :scope .i input {
+    width: 150px;
+    color: var(--ink);
+  }
+  :scope .use {
+    display: flex;
+    height: 16px;
+    background: var(--long-bg);
+    border-radius: var(--c);
+    overflow: hidden;
+  }
+  :scope i.a {
+    background: var(--short);
+  }
+  :scope i.b {
+    background: var(--amber);
+  }
+  :scope dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  :scope dt {
+    color: var(--soft);
+    font-size: 0.92rem;
+  }
+  :scope dt i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 4px;
+  }
+  :scope dt i:not(.a, .b) {
+    background: var(--long-bg);
+    outline: 1px solid var(--line);
+  }
+  :scope dd {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 650;
+  }
+  :scope .facts {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+  :scope ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  :scope li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 14px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+  }
+  :scope li a {
+    font-weight: 650;
+    text-decoration: none;
+  }
+  :scope .plain li {
+    display: list-item;
+    border: 0;
+    padding: 2px 0;
+    margin-left: 18px;
+    list-style: disc;
+  }
+  :scope .acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  :scope .lock.on {
+    border-color: var(--short);
+  }
+  :scope .lock > .btn,
+  :scope .lock > button {
+    justify-self: start;
+  }
+  @media (max-width: 760px) {
+    :scope .cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    :scope dl {
+      gap: 8px;
+    }
+    :scope dd {
+      font-size: 1.1rem;
+    }
+    :scope li {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    :scope li .soft {
+      display: none;
+    }
+    :scope .plain li {
+      display: list-item;
+    }
+  }
+}

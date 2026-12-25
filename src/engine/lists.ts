@@ -15,7 +15,7 @@ export async function fetchLists(today: string): Promise<Lists> {
   for (const x of cm) if (/^NSE:.+-EQ$/.test(x[9]) && /^INE/.test(x[5])) add(x[9].slice(4, -3), x[1], 'NSE_EQ|' + x[5], false);
   const fut = new Map<string, [number, string][]>(), chain = new Map<string, Map<number, [number, string | null, string | null]>>();
   for (const x of fo) {
-    const s = out.get(x[13]), exp = +x[8], day = isoDay((exp + 19800) / 86400 | 0); if (!s || !exp || day < today) continue; const key = 'NSE_FO|' + x[12];
+    const s = out.get(x[13]), exp = +x[8], day = isoDay((exp + 19800) / 86400 | 0); if (!s || !exp || day < today) continue; const key = 'NSE_FO|' + x[12]; (s.lots ??= {})[day] = +x[3];
     if (x[16] === 'XX') { const f = fut.get(s.symbol) ?? []; f.push([exp, key]); fut.set(s.symbol, f); if (exp === Math.min(...f.map((q) => q[0]))) { s.futKey = key; s.futEnds = day; s.lot = +x[3]; } continue; }
     const id = s.symbol + '|' + day; let m = chain.get(id); if (!m) { chain.set(id, (m = new Map())); s.expiries.push(day); }
     const k = +x[15], r = m.get(k) ?? [k, null, null]; r[x[16] === 'CE' ? 1 : 2] = key; m.set(k, r);

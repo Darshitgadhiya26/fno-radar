@@ -33,20 +33,23 @@ export function join(a: Bars, b: Bars): Bars {
   const r = emptyBars(a.t.length + b.t.length); for (const k of COLS) { r[k].set(a[k]); r[k].set(b[k], a.t.length); } return r;
 }
 
-export interface Stock { symbol: string; name: string; key: string; futKey: string | null; /** Last day of that future, and next month's contract. */ futEnds?: string; futNext?: string; lot: number; isIndex: boolean; expiries: string[] }
+export interface Stock { symbol: string; name: string; key: string; futKey: string | null; /** Last day of that future, and next month's contract. */ futEnds?: string; futNext?: string; lot: number; /** Lot size of each expiry. It can change from one month to the next. */ lots?: Record<string, number>; isIndex: boolean; expiries: string[] }
+export const lotOf = (s: Stock, expiry?: string) => (expiry && s.lots?.[expiry]) || s.lot;
 export interface Quote { ltp: number; prev: number; oi: number }
 
 export interface Rules {
-  token: string; capital: number; riskPct: number; dailyLossPct: number; maxTradesPerDay: number; costPct: number; optionCostPct: number; minScore: number;
+  token: string; capital: number; riskPct: number; dailyLossPct: number; maxTradesPerDay: number; /** Trades open at the same time. */ maxOpen: number; costPct: number; optionCostPct: number; minScore: number;
   testDays: number; testStocks: number; sound: boolean; signalAlerts: boolean; voice: boolean; brokerage: number;
 }
-export const DEFAULTS: Rules = { token: '', capital: 100000, riskPct: 0.5, dailyLossPct: 1.5, maxTradesPerDay: 3, costPct: 0.12, optionCostPct: 0.6, minScore: 60, testDays: 180, testStocks: 60, sound: true, signalAlerts: true, voice: false, brokerage: 20 };
+/** Capital 0 means the person has not typed one yet. Nobody else can know it, so no amount is assumed. */
+export const DEFAULTS: Rules = { token: '', capital: 0, riskPct: 0.5, dailyLossPct: 1.5, maxTradesPerDay: 3, maxOpen: 2, costPct: 0.12, optionCostPct: 0.6, minScore: 60, testDays: 180, testStocks: 60, sound: true, signalAlerts: true, voice: false, brokerage: 20 };
 export function validate(s: Rules): string | null {
   const bad = (v: number, lo: number, hi: number) => !(typeof v === 'number' && v >= lo && v <= hi);
-  if (bad(s.capital, 1000, 1e12)) return 'Capital must be at least ₹1,000.';
+  if (s.capital !== 0 && bad(s.capital, 1000, 1e12)) return 'Capital must be at least ₹1,000.';
   if (bad(s.riskPct, 0.01, 5)) return 'Risk per trade must be between 0.01 and 5%.';
   if (bad(s.dailyLossPct, 0.01, 20)) return 'Daily loss limit must be between 0.01 and 20%.';
   if (bad(s.maxTradesPerDay, 1, 50) || !Number.isInteger(s.maxTradesPerDay)) return 'Trades per day must be 1 to 50.';
+  if (bad(s.maxOpen, 1, 20) || !Number.isInteger(s.maxOpen)) return 'Open trades at a time must be 1 to 20.';
   if (bad(s.costPct, 0, 2) || bad(s.optionCostPct, 0, 10)) return 'Costs look wrong.';
   if (bad(s.brokerage, 0, 1000)) return 'Brokerage must be 0 to ₹1,000 an order.';
   if (bad(s.testDays, 60, 700)) return 'Test period must be 60 to 700 days.';

@@ -3,6 +3,7 @@ import { Chain, OptionsView, Straddle, big, cx, day, errorText, price, rupees, s
 import { Button, Choice, Notice, Seg } from '../design/kit';
 import { useLoop } from '../hooks';
 import { Find } from '../parts/Find';
+import { Tag } from '../parts/Safety';
 import './Options.css';
 
 export function Options() {
@@ -99,7 +100,13 @@ export function Options() {
           <h2>{api.symbol} options</h2>
           {o && (
             <p className="soft">
-              Price {price(row?.ltp ?? o.spot)}, lot of {o.lot.toLocaleString('en-IN')}
+              Price {price(row?.ltp ?? o.spot)}, lot of {o.lot.toLocaleString('en-IN')} for {day(o.expiry)}
+              {s.open && (
+                <>
+                  {' '}
+                  <Tag f={o.fresh} plain />
+                </>
+              )}
             </p>
           )}
         </div>
@@ -245,9 +252,13 @@ export function Options() {
                       <td className={cx('w', (r.call?.chg ?? 0) > 0 && 'up', (r.call?.chg ?? 0) < 0 && 'dn')}>
                         {r.call ? big(r.call.chg) : ''}
                       </td>
-                      <td className={cx('px', r.strike < o.spot && 'itm')}>{r.call ? price(r.call.ltp) : ''}</td>
+                      <td className={cx('px', r.strike < o.spot && 'itm', r.call && !r.call.today && 'none')}>
+                        {r.call ? price(r.call.ltp) : ''}
+                      </td>
                       <td className="k">{r.strike}</td>
-                      <td className={cx('px', r.strike > o.spot && 'itm')}>{r.put ? price(r.put.ltp) : ''}</td>
+                      <td className={cx('px', r.strike > o.spot && 'itm', r.put && !r.put.today && 'none')}>
+                        {r.put ? price(r.put.ltp) : ''}
+                      </td>
                       <td className={cx('w', (r.put?.chg ?? 0) > 0 && 'up', (r.put?.chg ?? 0) < 0 && 'dn')}>
                         {r.put ? big(r.put.chg) : ''}
                       </td>
@@ -265,8 +276,9 @@ export function Options() {
           )}
           {a && (
             <p className="soft sm">
-              One lot of the {a.strike} call costs {rupees(a.call!.ltp * o.lot)} and loses about {rupees(-a.call!.theta * o.lot)} a day to
-              time alone. Positions are open interest in shares.{' '}
+              {o.rows.some((r) => (r.call && !r.call.today) || (r.put && !r.put.today)) && 'Grey prices have not traded today. '}One lot of
+              the {a.strike} call costs {rupees(a.call!.ltp * o.lot)} and loses about {rupees(-a.call!.theta * o.lot)} a day to time alone.
+              Positions are open interest in shares.{' '}
               {s.token ? 'Prices refresh every few seconds.' : 'Without a token, contracts refresh about once a minute.'}
             </p>
           )}

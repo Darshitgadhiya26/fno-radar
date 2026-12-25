@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Trade, clock, cx, day, price, rupees, useApi } from '../api';
+import { Trade, clock, cx, day, errorText, price, rupees, useApi } from '../api';
 import { Button, Notice, Words } from '../design/kit';
 import { useEvery } from '../hooks';
 import './Trades.css';
@@ -16,6 +16,7 @@ export function Trades() {
   const [more, setMore] = useState(20);
   const [noting, setNoting] = useState('');
   const [draft, setDraft] = useState('');
+  const [error, setError] = useState('');
   const open = list.filter((t) => t.status === 'Open');
   const done = list.filter((t) => t.status !== 'Open');
   const total = done.reduce((a, t) => a + t.pnl, 0);
@@ -123,7 +124,13 @@ export function Trades() {
   }
 
   async function close(id: string) {
-    await api.call('closeTrade', id);
+    setError('');
+    try {
+      await api.call('closeTrade', id);
+      await api.refresh();
+    } catch (e) {
+      setError(errorText(e));
+    }
     await load();
   }
 
@@ -197,13 +204,20 @@ export function Trades() {
         <div>
           <h2>{done.length ? 'Paper account: ' + (total >= 0 ? '+' : '') + rupees(total) : 'Your trading journal'}</h2>
           <p className="soft">
-            {s.day.trades} of {s.day.max} trades used today, {rupees(s.day.pnl)} so far. You stop for the day at a loss of{' '}
-            {rupees(s.day.limit)}. No real order is ever sent.
+            {s.capital ? (
+              <>
+                {s.day.trades} of {s.day.max} trades used today, {rupees(s.day.pnl)} so far. You stop for the day at a loss of{' '}
+                {rupees(s.day.limit)}. No real order is ever sent.
+              </>
+            ) : (
+              'No real order is ever sent.'
+            )}
           </p>
         </div>
         {done.length > 0 && <Button onClick={() => csv()}>Save as spreadsheet</Button>}
       </div>
       {b && <Notice>{b}</Notice>}
+      {error && <Notice>{error}</Notice>}
       {open.length > 0 && (
         <section className="panel">
           <h3>Running now</h3>

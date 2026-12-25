@@ -15,288 +15,310 @@ PART = part of it exists and is reused
 FIX  = a fault in v4, proved by a test
 RULE = must stay true all the time
 
+DONE    = built and checked
+TEST    = built, needs a check with real
+          live prices or a real token
+WAITING = needs one step from you
+PENDING = not built yet
+
 Total 78: CRITICAL 24, HIGH 43,
 MEDIUM 9, OPTIONAL 2
-Status of all 78 today: PENDING
-(for PART and RULE, what exists in v4 works)
+Stage 1 (54 to 75) is built: DONE 17,
+TEST 4, WAITING 1
 
 I. SAFETY FIXES (faults found in v4)
-54. CRITICAL - FIX - Futures and option paper
-    trades must obey your risk limit. Today 1
-    lot always opens. My test: a Nifty future
-    risked Rs 6,500 when the limit was Rs 500
+54. DONE - CRITICAL - FIX - Futures and option
+    paper trades must obey your risk limit.
+    Today 1 lot always opens. My test: a Nifty
+    future risked Rs 6,500 when the limit was
+    Rs 500
     Builds on: 39, 40, 41
-55. CRITICAL - FIX - Use the lot size of the
-    chosen expiry. Today one size is used for
-    every expiry. About 36 stocks change size
-    from the January 2027 expiry
+55. DONE - CRITICAL - FIX - Use the lot size
+    of the chosen expiry. Today one size is
+    used for every expiry. About 36 stocks
+    change size from the January 2027 expiry
     Builds on: 32, 35, 39
-56. CRITICAL - FIX - An option with no trade
-    today must not fill at its last session's
-    price
+56. DONE - CRITICAL - FIX - An option with no
+    trade today must not fill at its last
+    session's price
     Builds on: 39
-57. CRITICAL - FIX - If a price read fails, an
-    old price must not be used for a paper
-    trade
+57. DONE - CRITICAL - FIX - If a price read
+    fails, an old price must not be used for a
+    paper trade
     Builds on: 39
-58. CRITICAL - FIX - Count price age from the
-    time of the trade, not the time of the
-    download
+58. DONE - CRITICAL - FIX - Count price age
+    from the time of the trade, not the time
+    of the download
     Builds on: 10, 14
-59. CRITICAL - FIX - A late or repeated tick
-    must not replace a newer price
+59. TEST - CRITICAL - FIX - A late or repeated
+    tick must not replace a newer price
     Builds on: 15
-60. CRITICAL - NEW - Private access. Upstox
-    allows its data for your own private use
-    only, not on a page other people can open.
-    The page is public today
+60. WAITING - CRITICAL - NEW - Private access.
+    Upstox allows its data for your own
+    private use only, not on a page other
+    people can open. The page is public today
     Builds on: 3, 45
 
 J. MARKET DATA HEALTH
-61. CRITICAL - NEW - Data Health panel:
+61. DONE - CRITICAL - NEW - Data Health panel:
     provider, connection, last update, data
     age, WebSocket, reconnects
     Builds on: 7, 10
-62. CRITICAL - NEW - Mark prices as LIVE,
-    DELAYED, OLD or CLOSED
+62. TEST - CRITICAL - NEW - Mark prices as
+    LIVE, DELAYED, OLD or CLOSED
     Builds on: 58
-63. CRITICAL - NEW - No new signal,
+63. TEST - CRITICAL - NEW - No new signal,
     opportunity or paper order from old or
     missing data
     Builds on: 24, 58
-64. HIGH - NEW - Warn about missing candles
-    and stocks that did not load
+64. DONE - HIGH - NEW - Warn about missing
+    candles and stocks that did not load
     Builds on: 11
-65. HIGH - PART - Reconnect with longer and
-    longer waits (works today). Show it in
+65. TEST - HIGH - PART - Reconnect with longer
+    and longer waits (works today). Show it in
     Data Health
     Builds on: 15, 61
-66. MEDIUM - NEW - Warn if the phone's clock
-    is wrong, because all market times use it
+66. DONE - MEDIUM - NEW - Warn if the phone's
+    clock is wrong, because all market times
+    use it
     Builds on: 14
 
 K. RISK MANAGER
-67. CRITICAL - PART - Set capital, risk per
-    trade, daily loss, trades a day and open
-    positions. Careful default limits. New
-    users must type their own capital. Your
-    saved settings stay
+67. DONE - CRITICAL - PART - Set capital, risk
+    per trade, daily loss, trades a day and
+    open positions. Careful default limits.
+    New users must type their own capital.
+    Your saved settings stay
     Builds on: 41
-68. CRITICAL - PART - Before every paper trade
-    show risk, risk/reward, quantity, lots,
-    stop loss amount, target profit,
-    brokerage, taxes, slippage and net reward
+68. DONE - CRITICAL - PART - Before every
+    paper trade show risk, risk/reward,
+    quantity, lots, stop loss amount, target
+    profit, brokerage, taxes, slippage and net
+    reward
     Builds on: 40, 42
-69. CRITICAL - PART - Block trades over the
-    risk, daily loss, trade count or open
+69. DONE - CRITICAL - PART - Block trades over
+    the risk, daily loss, trade count or open
     position limit
     Builds on: 41, 67
-70. CRITICAL - NEW - Show the total risk of
-    open trades, and the risk left for today
+70. DONE - CRITICAL - NEW - Show the total
+    risk of open trades, and the risk left for
+    today
     Builds on: 67
-71. CRITICAL - NEW - Block a second trade in
-    the same stock and direction
+71. DONE - CRITICAL - NEW - Block a second
+    trade in the same stock and direction
     Builds on: 39
-72. CRITICAL - NEW - Emergency lock: no new
-    paper trades until you unlock it
+72. DONE - CRITICAL - NEW - Emergency lock: no
+    new paper trades until you unlock it
     Builds on: 69
-73. HIGH - NEW - Warn when the stop is too far
-    away
+73. DONE - HIGH - NEW - Warn when the stop is
+    too far away
     Builds on: 68
-74. HIGH - NEW - Estimate the margin, and warn
-    when capital is not enough
+74. DONE - HIGH - NEW - Estimate the margin,
+    and warn when capital is not enough
     Builds on: 67
-75. HIGH - NEW - Warn after losses in a row.
-    Never suggest a bigger size to win money
-    back
+75. DONE - HIGH - NEW - Warn after losses in a
+    row. Never suggest a bigger size to win
+    money back
     Builds on: 43
 
 L. REALISTIC PAPER TRADING
-76. CRITICAL - NEW - Buy at the ask and sell
-    at the bid when they are known. If not,
-    add an estimated spread and say it is an
-    estimate
+76. PENDING - CRITICAL - NEW - Buy at the ask
+    and sell at the bid when they are known.
+    If not, add an estimated spread and say it
+    is an estimate
     Builds on: 39, 110
-77. HIGH - PART - Slippage from liquidity and
-    order size (today a fixed percentage)
+77. PENDING - HIGH - PART - Slippage from
+    liquidity and order size (today a fixed
+    percentage)
     Builds on: 42, 111
-78. HIGH - NEW - Partial fills
+78. PENDING - HIGH - NEW - Partial fills
     Builds on: 76
-79. HIGH - NEW - Rejected orders: old price,
-    wrong lot, outside price limits, low
-    margin, market closed
+79. PENDING - HIGH - NEW - Rejected orders:
+    old price, wrong lot, outside price
+    limits, low margin, market closed
     Builds on: 63, 74
-80. HIGH - PART - When the price jumps past
-    the stop, fill at the worse price, also
-    for trades that ran while the site was
-    closed
+80. PENDING - HIGH - PART - When the price
+    jumps past the stop, fill at the worse
+    price, also for trades that ran while the
+    site was closed
     Builds on: 39
-81. HIGH - PART - Option expiry: index options
-    settle in cash, stock options in shares.
-    Warn, and close in time
+81. PENDING - HIGH - PART - Option expiry:
+    index options settle in cash, stock
+    options in shares. Warn, and close in time
     Builds on: 39
-82. HIGH - PART - Beginner practice with
-    guided exercises
+82. PENDING - HIGH - PART - Beginner practice
+    with guided exercises
     Builds on: 44, 51
-83. HIGH - NEW - Save the conditions at entry
-    with each paper trade: trend, spread, data
-    age, risk
+83. PENDING - HIGH - NEW - Save the conditions
+    at entry with each paper trade: trend,
+    spread, data age, risk
     Builds on: 43
 
 M. BEGINNER MODE
-84. HIGH - NEW - Switch between Beginner and
-    Advanced, remembered in the browser
+84. PENDING - HIGH - NEW - Switch between
+    Beginner and Advanced, remembered in the
+    browser
     Builds on: 5, 6
-85. HIGH - PART - Tap any indicator, signal or
-    option word to see a simple meaning
+85. PENDING - HIGH - PART - Tap any indicator,
+    signal or option word to see a simple
+    meaning
     Builds on: 51
-86. HIGH - PART - Show reasons for and against
-    every idea
+86. PENDING - HIGH - PART - Show reasons for
+    and against every idea
     Builds on: 20, 24
-87. HIGH - PART - Explain entry, stop, target
-    and largest planned loss in rupees and
-    simple words
+87. PENDING - HIGH - PART - Explain entry,
+    stop, target and largest planned loss in
+    rupees and simple words
     Builds on: 68
-88. HIGH - PART - Gujarati for all Beginner
-    Mode text
+88. PENDING - HIGH - PART - Gujarati for all
+    Beginner Mode text
     Builds on: 50, 53
-89. MEDIUM - NEW - In Beginner Mode show the
-    most important things first and hide
-    advanced charts and columns. Nothing is
-    removed
+89. PENDING - MEDIUM - NEW - In Beginner Mode
+    show the most important things first and
+    hide advanced charts and columns. Nothing
+    is removed
     Builds on: 84
 
 N. STRATEGY TESTING
-90. HIGH - NEW - Keep every test trade, not
-    only the averages
+90. PENDING - HIGH - NEW - Keep every test
+    trade, not only the averages
     Builds on: 25
-91. HIGH - PART - Profit factor, expectancy,
-    average win and loss, trade count, losses
-    in a row, largest fall
+91. PENDING - HIGH - PART - Profit factor,
+    expectancy, average win and loss, trade
+    count, losses in a row, largest fall
     Builds on: 26, 90
-92. HIGH - PART - Monthly results, and net
-    profit or loss in rupees for each strategy
+92. PENDING - HIGH - PART - Monthly results,
+    and net profit or loss in rupees for each
+    strategy
     Builds on: 26, 90
-93. HIGH - NEW - Walk-forward test
+93. PENDING - HIGH - NEW - Walk-forward test
     Builds on: 25, 90
-94. HIGH - PART - Held-back period and
-    confidence range (both exist). Use them
-    for every new setup
+94. PENDING - HIGH - PART - Held-back period
+    and confidence range (both exist). Use
+    them for every new setup
     Builds on: 25
-95. HIGH - NEW - Spread, slippage and
-    liquidity cost for each stock in the test
-    (today a flat 0.12%)
+95. PENDING - HIGH - NEW - Spread, slippage
+    and liquidity cost for each stock in the
+    test (today a flat 0.12%)
     Builds on: 25, 77
-96. HIGH - PART - Prove there is no look-ahead
-    and no repainting in new setups too
+96. PENDING - HIGH - PART - Prove there is no
+    look-ahead and no repainting in new setups
+    too
     Builds on: 25
-97. HIGH - NEW - Choose test stocks by what
-    was busy at the start of the test, not
-    today. Delisted stocks cannot be added
+97. PENDING - HIGH - NEW - Choose test stocks
+    by what was busy at the start of the test,
+    not today. Delisted stocks cannot be added
     Builds on: 25
-98. CRITICAL - NEW - One pass rule, written
-    before testing: at least 300 trades, whole
-    confidence range above zero after costs,
-    and profit in most periods. A high win
-    rate alone never passes. New types start
-    switched off
+98. PENDING - CRITICAL - NEW - One pass rule,
+    written before testing: at least 300
+    trades, whole confidence range above zero
+    after costs, and profit in most periods. A
+    high win rate alone never passes. New
+    types start switched off
     Builds on: 27, 28
 
 O. SMART OPPORTUNITIES
-99. HIGH - NEW - Market type: up trend, down
-    trend, sideways, high volatility, low
-    volatility, uncertain
+99. PENDING - HIGH - NEW - Market type: up
+    trend, down trend, sideways, high
+    volatility, low volatility, uncertain
     Builds on: 13, 17
-100. HIGH - NEW - Check the 5-minute setup
-     against the 15-minute, 1-hour and daily
-     trend
+100. PENDING - HIGH - NEW - Check the 5-minute
+     setup against the 15-minute, 1-hour and
+     daily trend
      Builds on: 21
-101. HIGH - NEW - Group the evidence: trend,
-     momentum, volume, price level, market and
-     sector. Each group counts once
+101. PENDING - HIGH - NEW - Group the
+     evidence: trend, momentum, volume, price
+     level, market and sector. Each group
+     counts once
      Builds on: 21, 23
-102. HIGH - NEW - Quality score from 0 to 100.
-     Shown as quality, never as chance of
-     profit
+102. PENDING - HIGH - NEW - Quality score from
+     0 to 100. Shown as quality, never as
+     chance of profit
      Builds on: 101
-103. HIGH - PART - Setup types: breakout,
-     breakdown, pullback, trend, range. The 6
-     old types are not changed
+103. PENDING - HIGH - PART - Setup types:
+     breakout, breakdown, pullback, trend,
+     range. The 6 old types are not changed
      Builds on: 24, 98
-104. CRITICAL - NEW - Show only setups that
-     passed the test (98), with fresh data
-     (63) and inside your risk limit (69)
+104. PENDING - CRITICAL - NEW - Show only
+     setups that passed the test (98), with
+     fresh data (63) and inside your risk
+     limit (69)
      Builds on: 63, 69, 98
-105. CRITICAL - NEW - Show NO TRADE - MARKET
-     CONDITIONS ARE NOT SUITABLE, with the
-     reasons
+105. PENDING - CRITICAL - NEW - Show NO TRADE
+     - MARKET CONDITIONS ARE NOT SUITABLE,
+     with the reasons
      Builds on: 104
-106. HIGH - NEW - Smart Opportunities page:
-     best bullish, bearish, share, futures and
-     option idea
+106. PENDING - HIGH - NEW - Smart
+     Opportunities page: best bullish,
+     bearish, share, futures and option idea
      Builds on: 104
-107. HIGH - NEW - Full card: price and time,
-     direction, setup, score, entry zone,
-     stop, 2 targets, risk/reward, quantity,
-     charges, largest loss, timeframes, expiry
-     time, what cancels it, reasons for and
-     against
+107. PENDING - HIGH - NEW - Full card: price
+     and time, direction, setup, score, entry
+     zone, stop, 2 targets, risk/reward,
+     quantity, charges, largest loss,
+     timeframes, expiry time, what cancels it,
+     reasons for and against
      Builds on: 68, 86
-108. HIGH - NEW - Futures idea only when 1 lot
-     fits your risk limit
+108. PENDING - HIGH - NEW - Futures idea only
+     when 1 lot fits your risk limit
      Builds on: 54, 69
-109. HIGH - NEW - Option idea only with good
-     liquidity and a small spread
+109. PENDING - HIGH - NEW - Option idea only
+     with good liquidity and a small spread
      Builds on: 111
 
 P. OPTIONS INTELLIGENCE
-110. HIGH - NEW - Bid, ask, their quantities
-     and the spread for each strike (needs the
-     token)
+110. PENDING - HIGH - NEW - Bid, ask, their
+     quantities and the spread for each strike
+     (needs the token)
      Builds on: 15, 32
-111. HIGH - NEW - Liquidity score and
-     estimated slippage
+111. PENDING - HIGH - NEW - Liquidity score
+     and estimated slippage
      Builds on: 110
-112. HIGH - NEW - Expiry risk warnings
+112. PENDING - HIGH - NEW - Expiry risk
+     warnings
      Builds on: 81
-113. MEDIUM - PART - Gamma, theta and vega for
-     each strike
+113. PENDING - MEDIUM - PART - Gamma, theta
+     and vega for each strike
      Builds on: 32
-114. MEDIUM - PART - OI change (exists) and
-     volume change for each strike
+114. PENDING - MEDIUM - PART - OI change
+     (exists) and volume change for each
+     strike
      Builds on: 32
-115. MEDIUM - NEW - Futures basis: future
-     price against share price
+115. PENDING - MEDIUM - NEW - Futures basis:
+     future price against share price
      Builds on: 36
-116. MEDIUM - NEW - Premium decay: how much
-     value goes each day
+116. PENDING - MEDIUM - NEW - Premium decay:
+     how much value goes each day
      Builds on: 113
-117. MEDIUM - NEW - Say clearly that high OI
-     alone is not bullish or bearish
+117. PENDING - MEDIUM - NEW - Say clearly that
+     high OI alone is not bullish or bearish
      Builds on: 36
-118. OPTIONAL - NEW - Rho, calculated in the
-     app because Upstox does not send it
+118. PENDING - OPTIONAL - NEW - Rho,
+     calculated in the app because Upstox does
+     not send it
      Builds on: 113
-119. OPTIONAL - NEW - IV rank and IV
+119. PENDING - OPTIONAL - NEW - IV rank and IV
      percentile. They need a year of history.
      Nifty can use India VIX now, stocks must
      collect it day by day
      Builds on: 32
 
 Q. TRADING COACH
-120. HIGH - PART - End-of-day review: trades,
-     wins, losses and results by strategy
+120. PENDING - HIGH - PART - End-of-day
+     review: trades, wins, losses and results
+     by strategy
      Builds on: 43
-121. HIGH - NEW - Find mistakes by fixed
-     rules: over the limit, late entry, early
-     exit, against the bigger trend, too many
-     trades
+121. PENDING - HIGH - NEW - Find mistakes by
+     fixed rules: over the limit, late entry,
+     early exit, against the bigger trend, too
+     many trades
      Builds on: 83, 100
-122. MEDIUM - NEW - Missed opportunities
+122. PENDING - MEDIUM - NEW - Missed
+     opportunities
      Builds on: 104
-123. MEDIUM - NEW - One simple lesson a day in
-     Gujarati and English. It never asks you
-     to trade more
+123. PENDING - MEDIUM - NEW - One simple
+     lesson a day in Gujarati and English. It
+     never asks you to trade more
      Builds on: 88, 121
 
 R. RULES FOR ALL V5 WORK
@@ -322,8 +344,9 @@ R. RULES FOR ALL V5 WORK
      Builds on: 16
 130. HIGH - RULE - No paid AI calls, and no
      new library without a clear need
-131. HIGH - NEW - Final reports: requirements,
-     test results, known bugs, speed
+131. PENDING - HIGH - NEW - Final reports:
+     requirements, test results, known bugs,
+     speed
 
 BUILD ORDER
 Stage 1: 54 to 75, safety, data health,
@@ -350,12 +373,13 @@ CHANGES TO THE OLD LIST
 v5 brief says MCP is not a prediction method,
 so 29 can be closed. Your decision.
 30, 45 and 53 become more useful in v5:
-45 (backup) is needed if the site moves to a
-private address, because saved trades stay
-with the old address.
+45 (backup) keeps your trades safe when you
+change your phone or browser.
 
-YOU DECIDE
-1. Where the private site lives (60)
-2. Upstox account and free read-only token.
-   Without it there is no bid, ask or
-   tick-by-tick price (15, 76, 110, 111)
+DECIDED
+1. The private site goes on Vercel with login
+   (60). You have no saved trades, so nothing
+   has to be moved.
+2. Prices stay with Upstox. Its read-only token
+   is free. Dhan's order API is free, but its
+   price API costs Rs 499 a month plus tax.

@@ -12,6 +12,7 @@ import { ReactNode, useInsertionEffect, useState } from 'react';
 import { cx, price, signed, useApi } from '../../api';
 import { Find } from '../../parts/Find';
 import { Flash, Ico } from '../../parts/Parts';
+import { Tag } from '../../parts/Safety';
 import { Watch } from '../../parts/Watch';
 import { Button } from '../kit';
 import { GROUPS, TABS, useNav } from '../nav';
@@ -31,7 +32,7 @@ function useLibrary() {
 export function Frame({ children }: { children: ReactNode }) {
   useLibrary();
   const api = useApi();
-  const { here, strip, running, state, open } = useNav();
+  const { here, strip, running, state, open, fresh } = useNav();
   const [more, setMore] = useState(false);
   const [watch, setWatch] = useState(false);
   const ready = api.snap?.phase === 'ready';
@@ -95,6 +96,11 @@ export function Frame({ children }: { children: ReactNode }) {
                   <i className={cx(open && 'on')} />
                   {state}
                 </span>
+                {fresh && (
+                  <a href="#/health" aria-label="Data Health">
+                    <Tag f={fresh} at={strip[0]?.at} />
+                  </a>
+                )}
                 {strip.map((i) => (
                   <a key={i.symbol} href={'#/stock/' + encodeURIComponent(i.symbol)}>
                     {i.name} <Flash v={i.ltp}>{price(i.ltp)}</Flash>{' '}

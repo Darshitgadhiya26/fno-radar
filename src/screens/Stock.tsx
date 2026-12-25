@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Habits, Oi, StockView, clock, crore, cx, day, errorText, keep, price, recall, rupees, signed, api as store, useApi } from '../api';
 import { Button, Choice, Notice, Num, Seg, TradeLine, Verdict } from '../design/kit';
+import { sharesFor } from '../engine/risk';
 import { NAMES } from '../engine/signals';
 import { useLoop } from '../hooks';
 import { Chart, Level, Study } from '../parts/Chart';
 import { Flash, Ico, STATE, VERDICT } from '../parts/Parts';
+import { Ask, Tag, TradeCheck } from '../parts/Safety';
 import './Stock.css';
 
 const FRAMES = [
@@ -33,7 +35,7 @@ export function Stock() {
   const [d, setD] = useState<StockView | null>(null);
   const [oi, setOi] = useState<Oi>(null);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState<Ask | null>(null);
   const [said, setSaid] = useState('');
   const [told, setTold] = useState('');
   const [dir, setDir] = useState<1 | -1>(1);
@@ -75,7 +77,7 @@ export function Stock() {
       t = target;
     if (!r || !d || !(k * (r.ltp - st) > 0) || !(k * (t - r.ltp) > 0) || !(st > 0)) return null;
     const risk = Math.abs(r.ltp - st),
-      qty = d.isIndex ? d.lot : Math.floor(Math.min(s.maxRisk / risk, (s.capital * 5) / r.ltp));
+      qty = d.isIndex ? d.lot : sharesFor(s.maxRisk, s.capital - s.day.used, s.brokerage, r.ltp, risk);
     return { qty, lose: qty * risk, make: qty * Math.abs(t - r.ltp) };
   }, [api.snap, row, d, dir, stop, target]);
   useEffect(() => {
@@ -144,27 +146,15 @@ export function Stock() {
     await api.refresh();
   }
 
-  async function act(f: () => Promise<unknown>, ok: string) {
-    setBusy(true);
-    setError('');
-    setSaid('');
-    try {
-      await f();
-      setSaid(ok);
-      await api.refresh();
-    } catch (e) {
-      setError(errorText(e));
-      scrollTo({ top: 0, behavior: 'smooth' });
-    }
-    setBusy(false);
-  }
-
+  /** Every paper trade goes through the check first. */
   function take(id: string, kind: string) {
-    void act(() => api.call('take', id, kind), 'Added to your journal.');
+    setSaid('');
+    setAsk({ check: ['checkTake', id, kind], take: ['take', id, kind] });
   }
 
   function own(kind: string) {
-    void act(() => api.call('takeOwn', sym, kind, dir, stop, target), 'Added to your journal.');
+    setSaid('');
+    setAsk({ check: ['checkOwn', sym, kind, dir, stop, target], take: ['takeOwn', sym, kind, dir, stop, target] });
   }
 
   const [wish, setWish] = useState<number | null>(null);
@@ -200,7 +190,15 @@ export function Stock() {
           <div className="px">
             <Flash v={r.ltp}>{price(r.ltp)}</Flash>
             <span className={cx('chg', r.chg > 0 && 'up', r.chg < 0 && 'dn')}>{signed(r.chg)}%</span>
-            <small>{s.open && r.at ? 'Live, ' + r.at.slice(11, 19) : 'Closing price, ' + day(s.session!)}</small>
+            <small>
+              {s.open ? (
+                <>
+                  <Tag f={r.fresh} at={r.at} /> {r.at ? 'Last trade ' + r.at.slice(11, 19) : ''}
+                </>
+              ) : (
+                'Closing price, ' + day(s.session!)
+              )}
+            </small>
           </div>
         )}
         <div className="acts">
@@ -221,7 +219,19 @@ export function Stock() {
           )}
         </div>
       </div>
+      <TradeCheck
+        ask={ask}
+        onDone={(ok) => {
+          setAsk(null);
+          if (ok) setSaid('Added to your journal.');
+        }}
+      />
       {error && <Notice>{error}</Notice>}
+      {d?.gap && (
+        <Notice>
+          {d.gap.missing} of {d.gap.want} candles are missing today. The chart and the indicators are not complete.
+        </Notice>
+      )}
       <div className="cols">
         <div className="main">
           <section className="panel">
@@ -431,7 +441,8 @@ export function Stock() {
                 {x.state === 'Running' && x.nowR > 0.4 && (
                   <Notice>Price has already moved {signed(x.nowR, 1)}R from the entry. Joining now means more risk for less reward.</Notice>
                 )}
-                {(x.state === 'Ready' || x.state === 'Running') && (
+                {x.hold && <Notice>{x.hold}</Notice>}
+                {!x.hold && (x.state === 'Ready' || x.state === 'Running') && (
                   <>
                     {x.taken ? (
                       <p className="up">You are paper trading this one.</p>
@@ -439,23 +450,15 @@ export function Stock() {
                       <>
                         <div className="btns">
                           <span>Paper trade</span>
-                          {!x.isIndex && (
-                            <Button disabled={busy} onClick={() => take(x.id, 'STOCK')}>
-                              {x.qty} shares
-                            </Button>
-                          )}
+                          {!x.isIndex && <Button onClick={() => take(x.id, 'STOCK')}>{s.capital ? `${x.qty} shares` : 'Shares'}</Button>}
                           {(d?.expiries.length ?? 0) > 0 && (
                             <>
-                              <Button disabled={busy} onClick={() => take(x.id, 'FUT')}>
-                                Futures
-                              </Button>
-                              <Button disabled={busy} onClick={() => take(x.id, 'OPT')}>
-                                {x.dir > 0 ? 'Call' : 'Put'}
-                              </Button>
+                              <Button onClick={() => take(x.id, 'FUT')}>Futures</Button>
+                              <Button onClick={() => take(x.id, 'OPT')}>{x.dir > 0 ? 'Call' : 'Put'}</Button>
                             </>
                           )}
                         </div>
-                        {x.fno && (
+                        {x.fno && s.capital > 0 && (
                           <p className={cx('sm', x.lotRisk > x.maxRisk && 'dn')}>
                             One futures lot of {x.lot.toLocaleString('en-IN')} loses about {rupees(x.lotRisk)} at the stop
                             {x.lotRisk > x.maxRisk ? ', over your ' + rupees(x.maxRisk) + ' limit' : ''}.
@@ -484,7 +487,11 @@ export function Stock() {
                   <Num label="Stop" step={0.05} value={stop} onChange={setStop} />
                   <Num label="Target" step={0.05} value={target} onChange={setTarget} />
                 </div>
-                {q ? (
+                {!s.capital ? (
+                  <p>
+                    <a href="#/risk">Type your capital in Risk Manager</a> to see how many shares fit your limit.
+                  </p>
+                ) : q ? (
                   <p>
                     {!d.isIndex && (
                       <>
@@ -492,7 +499,7 @@ export function Stock() {
                       </>
                     )}{' '}
                     Lose about {rupees(q.lose)} at the stop, make {rupees(q.make)} at the target
-                    {d.isIndex ? ' with one futures lot' : ''}.
+                    {d.isIndex ? ' with one futures lot' : ''}, before charges.
                   </p>
                 ) : (
                   <p className="soft">
@@ -502,16 +509,16 @@ export function Stock() {
                 <div className="btns">
                   <span>Paper {dir > 0 ? 'buy' : 'sell'}</span>
                   {!d.isIndex && (
-                    <Button kind={dir > 0 ? 'buy' : 'sell'} disabled={busy || !plan} onClick={() => own('STOCK')}>
+                    <Button kind={dir > 0 ? 'buy' : 'sell'} disabled={!plan} onClick={() => own('STOCK')}>
                       Shares
                     </Button>
                   )}
                   {(d?.expiries.length ?? 0) > 0 && (
                     <>
-                      <Button disabled={busy || !plan} onClick={() => own('FUT')}>
+                      <Button disabled={!plan} onClick={() => own('FUT')}>
                         Futures
                       </Button>
-                      <Button disabled={busy || !plan} onClick={() => own('OPT')}>
+                      <Button disabled={!plan} onClick={() => own('OPT')}>
                         {dir > 0 ? 'Call' : 'Put'}
                       </Button>
                     </>

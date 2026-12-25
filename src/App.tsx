@@ -6,11 +6,13 @@ import { Ico } from './parts/Parts';
 import { Alerts } from './screens/Alerts';
 import { Charts } from './screens/Charts';
 import { Costs } from './screens/Costs';
+import { Health } from './screens/Health';
 import { Learn } from './screens/Learn';
 import { OiPage } from './screens/Oi';
 import { Options } from './screens/Options';
 import { Practice } from './screens/Practice';
 import { Proof } from './screens/Proof';
+import { Risk } from './screens/Risk';
 import { Sectors } from './screens/Sectors';
 import { SettingsPage } from './screens/Settings';
 import { Signals } from './screens/Signals';
@@ -30,11 +32,13 @@ const SCREENS: Record<Page, ComponentType> = {
   sectors: Sectors,
   oi: OiPage,
   learn: Learn,
+  risk: Risk,
   trades: Trades,
   practice: Practice,
   alerts: Alerts,
   costs: Costs,
   proof: Proof,
+  health: Health,
   settings: SettingsPage,
 };
 
@@ -80,7 +84,7 @@ export function App() {
     <Frame>
       {api.stopped && <Notice>The scanner stopped. Reload the page.</Notice>}
       {w && <Notice>{w}</Notice>}
-      {!s || (s.phase !== 'ready' && api.page !== 'settings' && api.page !== 'learn') ? (
+      {!s || (s.phase !== 'ready' && !['settings', 'learn', 'risk', 'health'].includes(api.page)) ? (
         <>
           {s?.phase === 'error' ? (
             <div className="wait" role="alert">

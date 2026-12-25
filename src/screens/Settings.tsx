@@ -11,6 +11,7 @@ const FIELDS: { k: NumKey; n: string; u: string; step: number }[] = [
   { k: 'riskPct', n: 'Risk on one trade', u: '% of capital', step: 0.1 },
   { k: 'dailyLossPct', n: 'Stop for the day after losing', u: '% of capital', step: 0.1 },
   { k: 'maxTradesPerDay', n: 'Most trades in a day', u: '', step: 1 },
+  { k: 'maxOpen', n: 'Most trades open at once', u: '', step: 1 },
   { k: 'brokerage', n: 'Your broker’s charge per order', u: '₹', step: 1 },
   { k: 'costPct', n: 'Cost used when testing signals', u: '% of value', step: 0.01 },
   { k: 'testDays', n: 'Days in “Test in my browser”', u: 'days', step: 30 },
@@ -96,12 +97,26 @@ export function SettingsPage() {
           <section className="panel">
             <h3>Your trading rules</h3>
             <p className="soft">
-              With these rules one trade risks {rupees((v.capital * v.riskPct) / 100)} and the day ends at a loss of{' '}
-              {rupees((v.capital * v.dailyLossPct) / 100)}.
+              {v.capital > 0 ? (
+                <>
+                  With these rules one trade risks {rupees((v.capital * v.riskPct) / 100)} and the day ends at a loss of{' '}
+                  {rupees((v.capital * v.dailyLossPct) / 100)}.
+                </>
+              ) : (
+                'Type your trading capital first. Every limit is worked out from it.'
+              )}{' '}
+              <a href="#/risk">Risk Manager</a> shows how much of them is used today.
             </p>
             <div className="grid">
               {FIELDS.map((f) => (
-                <Num key={f.k} label={f.n} unit={f.u} step={f.step} value={v[f.k]} onChange={(x) => set(f.k, x)} />
+                <Num
+                  key={f.k}
+                  label={f.n}
+                  unit={f.u}
+                  step={f.step}
+                  value={v[f.k] || (f.k === 'capital' ? null : v[f.k])}
+                  onChange={(x) => set(f.k, x)}
+                />
               ))}
             </div>
             <Check on={!!v.signalAlerts} onChange={(on) => set('signalAlerts', on)}>

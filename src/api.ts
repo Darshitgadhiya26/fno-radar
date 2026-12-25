@@ -23,6 +23,8 @@ export type MarketView = Out<'market'>;
 export type Habits = Out<'habits'>;
 export type OiView = Out<'oiView'>;
 export type Straddle = Out<'straddle'>;
+export type TradeCheck = Out<'checkTake'>;
+export type HealthView = Out<'health'>;
 
 export const PAGES = [
   'market',
@@ -34,11 +36,13 @@ export const PAGES = [
   'charts',
   'sectors',
   'oi',
+  'risk',
   'trades',
   'practice',
   'alerts',
   'costs',
   'proof',
+  'health',
   'settings',
   'learn',
 ] as const;

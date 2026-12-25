@@ -41,9 +41,13 @@ Open https://darshitgadhiya26.github.io/fno-radar/ in any browser.
   - `scanner.ts`: decides what to read next and what the screens show
   - `charges.ts`: brokerage, taxes and slippage, rates in force since 1 April 2026
   - `insight.ts`: market breadth, sector rotation and stock habits
-  - `trades.ts`: paper trades and strategies
+  - `trades.ts`: paper trades and strategies. `put` is the only way to open one
+  - `risk.ts`: what a trade can lose, and whether it may be opened
+  - `health.ts`: how old a price is and which candles are missing
   - `proof.ts`: the test result shown under Track record
 
 Icons are from Lucide (ISC licence), charts use TradingView Lightweight Charts (Apache 2.0), Astryx is by Meta (MIT), the fonts are Anek Latin, Anek Gujarati and Hanken Grotesk (OFL).
+
+The requirements and stage reports are in `requirements/`.
 
 Not investment advice. The site cannot place orders.

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Row, crore, cx, keep, price, recall, signed, useApi } from '../api';
 import { Button, Choice, Num, Pick, Seg, Words } from '../design/kit';
 import { Flash, Ico } from '../parts/Parts';
+import { Tag } from '../parts/Safety';
 import './Stocks.css';
 
 type Key = 'symbol' | 'ltp' | 'chg' | 'vol' | 'turn' | 'gap' | 'rng' | 'score' | 'rsi' | 'vw';
@@ -266,7 +267,9 @@ export function Stocks() {
               <tr key={r.symbol} onClick={(e) => (e.target as Element).closest('button') || api.go('stock', r.symbol)}>
                 <td className="n">
                   <a href={'#/stock/' + encodeURIComponent(r.symbol)}>{r.symbol}</a>
-                  <small>{r.name}</small>
+                  <small>
+                    {r.name} {r.full && r.fresh === 'old' && <Tag f="old" at={r.at} />}
+                  </small>
                 </td>
                 <td>
                   <Flash v={r.ltp} className="px">

@@ -93,7 +93,7 @@ export function SignalCard({ s }: { s: Signal }) {
           <span className={cx('r', x.nowR > 0 && 'up', x.nowR < 0 && 'dn')}>{signed(x.nowR, 1)}R</span>
         </span>
         <span className="sub">
-          {NAMES[x.kind]} at {clock(x.time)}. {STATE[x.state]}
+          {NAMES[x.kind]} at {clock(x.time)}. {x.hold ? 'Waiting for fresh prices' : STATE[x.state]}
           {x.exitTime && x.state !== 'Time' ? ' at ' + clock(x.exitTime) : ''}.
         </span>
         <TradeLine s={x} />

@@ -6,6 +6,7 @@ import { cdf, value, yearsTo } from '../engine/options';
 import { useLoop } from '../hooks';
 import { Find } from '../parts/Find';
 import { Ico } from '../parts/Parts';
+import { Ask, TradeCheck } from '../parts/Safety';
 import './Strategy.css';
 
 interface Leg {
@@ -125,7 +126,7 @@ export function Strategy() {
   const [name, setName] = useState('Bull call spread');
   const [legs, setLegs] = useState<Leg[]>([]);
   const [at, setAt] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState<Ask | null>(null);
   const [sl, setSl] = useState<number | null>(null);
   const [tp, setTp] = useState<number | null>(null);
   const [said, setSaid] = useState('');
@@ -309,18 +310,11 @@ export function Strategy() {
     setAt(Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)));
   }
 
-  async function take(stop: number, target: number) {
-    setBusy(true);
-    setError('');
+  /** Every paper trade goes through the check first. */
+  function take(stop: number, target: number) {
+    const args = [sym, o!.expiry, name === 'Your own mix' ? 'custom strategy' : name.toLowerCase(), legs, stop, target];
     setSaid('');
-    try {
-      await api.call('takeStrategy', sym, o!.expiry, name === 'Your own mix' ? 'custom strategy' : name.toLowerCase(), legs, stop, target);
-      setSaid('Added to your journal.');
-      await api.refresh();
-    } catch (e) {
-      setError(errorText(e));
-    }
-    setBusy(false);
+    setAsk({ check: ['checkStrategy', ...args], take: ['takeStrategy', ...args] });
   }
   const s = api.snap!;
   const c = calc;
@@ -328,6 +322,13 @@ export function Strategy() {
   const h = hit;
   return (
     <div className="part c-strategy">
+      <TradeCheck
+        ask={ask}
+        onDone={(ok) => {
+          setAsk(null);
+          if (ok) setSaid('Added to your journal.');
+        }}
+      />
       <div className="head">
         <div>
           <h2>
@@ -506,7 +507,7 @@ export function Strategy() {
                 <Num label="Close at a loss of ₹" min={0} placeholder="No stop" value={sl} onChange={setSl} />
                 <Num label="Close at a profit of ₹" min={0} placeholder="No target" value={tp} onChange={setTp} />
               </div>
-              <Button kind="main" disabled={busy || !calc} onClick={() => take(sl || 0, tp || 0)}>
+              <Button kind="main" disabled={!calc} onClick={() => take(sl || 0, tp || 0)}>
                 Paper trade {legs.length} leg{legs.length === 1 ? '' : 's'}
               </Button>
               {said && (

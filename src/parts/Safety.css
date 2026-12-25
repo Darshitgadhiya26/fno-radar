@@ -1,0 +1,123 @@
+@scope (.c-tag) to (:scope .part > *) {
+  :scope {
+    display: inline-block;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 0.86rem !important;
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--raise);
+    color: var(--soft);
+  }
+  :scope.live {
+    background: var(--long-bg);
+    color: var(--long);
+  }
+  :scope.delayed {
+    background: var(--amber-bg);
+    color: var(--amber);
+  }
+  :scope.old {
+    background: var(--short-bg);
+    color: var(--short);
+  }
+}
+
+@scope (.c-check) to (:scope .part > *) {
+  :scope {
+    width: min(520px, calc(100vw - 20px));
+    max-height: calc(100dvh - 20px);
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--panel);
+    color: var(--ink);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  :scope::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+  :scope .in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px 18px 0;
+  }
+  :scope h2 {
+    font-size: 1.35rem;
+  }
+  :scope .sk {
+    height: 260px;
+  }
+  :scope .big {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  :scope .big div {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    background: var(--raise);
+    border-radius: var(--c);
+    padding: 10px 12px;
+  }
+  :scope .big b {
+    font-size: 1.5rem;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  :scope small {
+    color: var(--soft);
+    font-size: 0.88rem;
+  }
+  :scope .no,
+  :scope .think {
+    display: grid;
+    gap: 6px;
+    padding: 12px 14px;
+    border-radius: var(--c);
+    justify-items: start;
+  }
+  :scope .no {
+    background: var(--short-bg);
+  }
+  :scope .think {
+    background: var(--amber-bg);
+  }
+  :scope ul {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 4px;
+  }
+  :scope dl {
+    margin: 0;
+  }
+  :scope dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 7px 0;
+    border-top: 1px solid var(--line);
+  }
+  :scope dt {
+    color: var(--soft);
+  }
+  :scope dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+  }
+  :scope .acts {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 0 16px;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+  }
+}

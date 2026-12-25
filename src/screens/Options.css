@@ -192,4 +192,8 @@
       width: 100%;
     }
   }
+  :scope td.none {
+    color: var(--soft);
+    font-weight: 400;
+  }
 }
