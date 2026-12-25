@@ -1,0 +1,117 @@
+FNO RADAR - REQUIREMENT LIST
+Version 4.0.0 - 25 Dec 2026
+
+DONE    = built and checked
+TEST    = built, needs a real check
+PENDING = not built yet
+LIMIT   = not possible, or left out
+          for safety
+(idea)  = you have not asked for this
+
+Total 53: DONE 37, TEST 4,
+PENDING 8, LIMIT 4
+
+A. WEBSITE
+1.  DONE - Opens in any browser, no install
+2.  DONE - Built in React
+3.  DONE - Code in GitHub, site on
+    GitHub Pages
+4.  DONE - Phone and desktop layouts
+5.  DONE - Dark and light colours
+6.  DONE - Choose design in Settings:
+    UI UX Pro Max or Astryx
+7.  DONE - Clear message and auto retry
+    when prices do not load
+8.  TEST - Prices load on your own phone
+    (failed once, cause not known)
+9.  PENDING - Install as phone app (idea)
+
+B. LIVE DATA
+10. DONE - Real NSE prices, no login
+11. DONE - Scans about 500 stocks:
+    all 218 F&O and about 300 others
+12. DONE - Search and open any NSE
+    intraday stock
+13. DONE - Nifty, Bank Nifty, Fin Nifty,
+    Midcap Nifty, Sensex, India VIX
+14. TEST - React version while the
+    market is open
+15. TEST - Tick-by-tick prices with a
+    real Upstox token
+16. LIMIT - Every stock live each second
+    without a token (Upstox limit)
+
+C. MARKET AND STOCKS
+17. DONE - Market page: rising and
+    falling stocks, movers, sectors
+18. DONE - Stock filters: 7 ready,
+    plus your own
+19. DONE - Watchlist
+20. DONE - Stock page: chart, price
+    levels, past habits
+21. DONE - VWAP, EMA, RSI, Supertrend,
+    Bollinger, pivots, opening range
+22. DONE - Multi chart: 2, 4 or 6
+23. DONE - Sector strength map
+
+D. SIGNALS
+24. DONE - 6 signal types with entry,
+    stop and exit rule
+25. DONE - Tested on 80 stocks, 373
+    trading days, after costs
+26. DONE - Track record page, losses
+    included
+27. DONE - Losing types switched off
+28. PENDING - A signal type proven to
+    make profit (best two won about 48%
+    in the last 84 trading days, about
+    break-even after costs)
+29. PENDING - Prediction with an MCP
+    connector (now uses fixed rules)
+30. PENDING - Test signals on option and
+    futures prices (idea)
+31. LIMIT - 100% accuracy
+
+E. OPTIONS AND F&O
+32. DONE - Option chain: price, OI, IV,
+    delta
+33. DONE - Put/call ratio, max pain,
+    expected move
+34. DONE - Straddle chart
+35. DONE - Strategy builder, 11 ready
+    strategies
+36. DONE - OI build-up: 50 busiest
+    stocks, last finished day
+37. PENDING - OI build-up during the day
+    (idea)
+38. LIMIT - Options for every NSE stock
+    (only F&O stocks have options)
+
+F. TRADING TOOLS
+39. DONE - Paper trading: shares,
+    futures, options, strategies
+40. DONE - Quantity from your risk
+41. DONE - Daily loss and trade limits
+42. DONE - Charges and taxes in results
+43. DONE - Journal with notes and
+    spreadsheet download
+44. DONE - Practice on a real past day
+45. PENDING - Backup, or move data to
+    another device (idea)
+46. LIMIT - Real orders from the site
+
+G. ALERTS
+47. DONE - Price and signal alerts while
+    the site is open
+48. DONE - Sound and voice alerts
+49. PENDING - Alerts when phone is locked
+    or site is closed (idea)
+
+H. LEARN
+50. DONE - Learn page in Gujarati and
+    English
+51. DONE - First-week steps, word list,
+    quiz
+52. TEST - You check the Gujarati wording
+53. PENDING - Other pages in Gujarati
+    (idea)
