@@ -13,7 +13,7 @@ Requirements 54 to 75: safety fixes, data health and the Risk Manager. Built on 
 | 61 to 66 | Data Health page, a Live / Delayed / Old label, missing candles, failed stocks, reconnects, clock check |
 | 67 to 75 | Risk Manager page, a check before every paper trade, limits, warnings, emergency lock |
 
-60 (private address): https://indian-fno-radar.vercel.app, from the `fno-radar-v5` branch. Vercel's "All Deployments" protection is on, so every address of the project asks for a login. Left to do: open it once in an incognito tab to see the login page. The v4 page on GitHub is still public.
+60 (private address): https://indian-fno-radar.vercel.app, from the `fno-radar-v5` branch. The Vercel login was set up and then turned off by the owner on 25 December 2026, so the site is public. The v4 page on GitHub is public too.
 
 ## Rules used
 
@@ -40,7 +40,7 @@ Requirements 54 to 75: safety fixes, data health and the Risk Manager. Built on 
 
 All of this used made-up prices on a pretend trading day.
 
-On the private site with real prices (25 December, market closed): 521 of 521 stocks and indices loaded, 522 of 2,000 requests used, clock check correct, no token. One fault showed up and is fixed: while the first stocks were loading, the Market page counted only those and said "75% of stocks are up" (the full count was 20%). The line now waits until 8 of 10 F&O stocks have loaded.
+On the Vercel site with real prices (25 December, market closed): 521 of 521 stocks and indices loaded, 522 of 2,000 requests used, clock check correct, no token. One fault showed up and is fixed: while the first stocks were loading, the Market page counted only those and said "75% of stocks are up" (the full count was 20%). The line now waits until 8 of 10 F&O stocks have loaded.
 
 ## Files
 

@@ -13,7 +13,7 @@ Each works in dark and light. Screens are written once with the building blocks 
 
 ## Run
 
-The private site is on Vercel and needs a login: https://indian-fno-radar.vercel.app. Every push to `fno-radar-v5` updates it.
+The site is on Vercel: https://indian-fno-radar.vercel.app. Its login was turned off on 25 December 2026, so anyone with the address can open it. Every push to `fno-radar-v5` updates it.
 `vercel.json` serves the ready-made `docs/` folder, so nothing is built there.
 
 ## Change it
