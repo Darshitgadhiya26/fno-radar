@@ -18,13 +18,12 @@ RULE = must stay true all the time
 DONE    = built and checked
 TEST    = built, needs a check with real
           live prices or a real token
-WAITING = needs one step from you
 PENDING = not built yet
 
 Total 78: CRITICAL 24, HIGH 43,
 MEDIUM 9, OPTIONAL 2
 Stage 1 (54 to 75) is built: DONE 17,
-TEST 4, WAITING 1
+TEST 5
 
 I. SAFETY FIXES (faults found in v4)
 54. DONE - CRITICAL - FIX - Futures and option
@@ -53,11 +52,13 @@ I. SAFETY FIXES (faults found in v4)
 59. TEST - CRITICAL - FIX - A late or repeated
     tick must not replace a newer price
     Builds on: 15
-60. WAITING - CRITICAL - NEW - Private access.
+60. TEST - CRITICAL - NEW - Private access.
     Upstox allows its data for your own
-    private use only, not on a page other
-    people can open. The v4 page on GitHub is
-    still public
+    private use only. v5 is on Vercel behind
+    your login. Two things are left: open it
+    in an incognito tab to see the login page,
+    and decide about the old v4 page on
+    GitHub, which is still public
     Builds on: 3, 45
 
 J. MARKET DATA HEALTH

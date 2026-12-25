@@ -244,7 +244,8 @@ export class Scanner {
   private get fno() { return [...this.slots.values()].filter((x) => x.st.futKey && !x.st.isIndex && x.s); }
   market() {
     const day = this.sessionDay, g = new Map<string, Slot[]>(); for (const x of this.fno) { const k = sectorOf(x.st.symbol); g.set(k, [...(g.get(k) ?? []), x]); } const n = this.slots.get('NIFTY')!;
-    return { breadth: breadth(this.fno.map((x) => x.s!), day), rotation: rotation(new Map([...g].map(([k, v]) => [k, v.map((x) => ({ b: x.s!.b, ltp: x.ltp }))])), { b: n.s!.b, ltp: n.ltp }, day) };
+    const all = [...this.slots.values()].filter((x) => x.st.futKey && !x.st.isIndex).length, most = this.fno.length >= all * 0.8; // the first few stocks to load say nothing about the market
+    return { breadth: breadth(most ? this.fno.map((x) => x.s!) : [], day), rotation: rotation(new Map([...g].map(([k, v]) => [k, v.map((x) => ({ b: x.s!.b, ltp: x.ltp }))])), { b: n.s!.b, ltp: n.ltp }, day) };
   }
   async habits(symbol: string) { const x = await this.slot(symbol); return habits(await this.feed.daily(x.st.key, 370)); }
 

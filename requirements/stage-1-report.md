@@ -13,7 +13,7 @@ Requirements 54 to 75: safety fixes, data health and the Risk Manager. Built on 
 | 61 to 66 | Data Health page, a Live / Delayed / Old label, missing candles, failed stocks, reconnects, clock check |
 | 67 to 75 | Risk Manager page, a check before every paper trade, limits, warnings, emergency lock |
 
-60 (private address) waits for access to Vercel.
+60 (private address): https://indian-fno-radar.vercel.app, from the `fno-radar-v5` branch. Vercel's "All Deployments" protection is on, so every address of the project asks for a login. Left to do: open it once in an incognito tab to see the login page. The v4 page on GitHub is still public.
 
 ## Rules used
 
@@ -32,13 +32,15 @@ Requirements 54 to 75: safety fixes, data health and the Risk Manager. Built on 
 
 ## Tests
 
-- `npm test`: 43 of 43 pass. 21 are the old ones, 22 are new and carry the requirement number.
+- `npm test`: 44 of 44 pass. 21 are the old ones, 23 are new and carry the requirement number.
 - 21 page views in both designs, on phone and desktop, in an open market, on a holiday and after hours: no broken page, no error, nothing wider than the screen.
 - 11 old pages compared with v4 picture by picture: only the new price label and the 2 new menu entries differ.
 - Settings, trades, notes, watchlist and alerts saved by v4 open in v5.
 - Price service down, quiet option, missing candles, cut WebSocket, wrong clock: each shows the right message.
 
 All of this used made-up prices on a pretend trading day.
+
+On the private site with real prices (25 December, market closed): 521 of 521 stocks and indices loaded, 522 of 2,000 requests used, clock check correct, no token. One fault showed up and is fixed: while the first stocks were loading, the Market page counted only those and said "75% of stocks are up" (the full count was 20%). The line now waits until 8 of 10 F&O stocks have loaded.
 
 ## Files
 
@@ -48,7 +50,7 @@ All of this used made-up prices on a pretend trading day.
 
 ## Limits that remain
 
-- Not yet seen with real prices in an open market, or with a real Upstox token.
+- Not yet seen in an open market, or with a real Upstox token.
 - Without the token, trade times come from 1-minute candles, so an age can be up to 1 minute wrong.
 - If prices stop while a trade runs, its stop is checked again only when prices return. Better modelling is requirement 80.
 - The clock check needs the hosted site. The one-file version cannot do it.
