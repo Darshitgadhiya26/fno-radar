@@ -13,7 +13,8 @@ Each works in dark and light. Screens are written once with the building blocks 
 
 ## Run
 
-Open https://darshitgadhiya26.github.io/fno-radar/ in any browser.
+The private site is on Vercel and needs a login: https://indian-fno-radar.vercel.app. Every push to `fno-radar-v5` updates it.
+`vercel.json` serves the ready-made `docs/` folder, so nothing is built there.
 
 ## Change it
 
