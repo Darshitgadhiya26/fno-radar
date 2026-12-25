@@ -28,13 +28,13 @@ TEST 4, WAITING 1
 
 I. SAFETY FIXES (faults found in v4)
 54. DONE - CRITICAL - FIX - Futures and option
-    paper trades must obey your risk limit.
-    Today 1 lot always opens. My test: a Nifty
+    paper trades must obey your risk limit. In
+    v4 1 lot always opened. My test: a Nifty
     future risked Rs 6,500 when the limit was
     Rs 500
     Builds on: 39, 40, 41
 55. DONE - CRITICAL - FIX - Use the lot size
-    of the chosen expiry. Today one size is
+    of the chosen expiry. In v4 one size was
     used for every expiry. About 36 stocks
     change size from the January 2027 expiry
     Builds on: 32, 35, 39
@@ -56,7 +56,8 @@ I. SAFETY FIXES (faults found in v4)
 60. WAITING - CRITICAL - NEW - Private access.
     Upstox allows its data for your own
     private use only, not on a page other
-    people can open. The page is public today
+    people can open. The v4 page on GitHub is
+    still public
     Builds on: 3, 45
 
 J. MARKET DATA HEALTH
