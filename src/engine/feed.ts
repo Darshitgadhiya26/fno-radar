@@ -83,8 +83,13 @@ export class Feed {
   /** Daily candles [time, open, high, low, close, volume, open interest], oldest first, without today. */
   daily(key: string, back: number, pri = 0): Promise<number[][]> {
     const to = dayOf(this.now) - 1, id = key + to + '/' + back; let p = this.daily_.get(id);
-    if (!p) { p = this.get(`/v3/historical-candle/${encodeURIComponent(key)}/days/1/${isoDay(to)}/${isoDay(to - back)}`, pri).then((d) => ((d?.candles ?? []) as Json[]).map((c) => [stamp(c[0]), +c[1], +c[2], +c[3], +c[4], +c[5], +(c[6] ?? 0)]).sort((a, b) => a[0] - b[0])); this.daily_.set(id, p); p.catch(() => this.daily_.delete(id)); }
+    if (!p) { p = this.dailyRows(key, to - back, to, pri); this.daily_.set(id, p); p.catch(() => this.daily_.delete(id)); }
     return p;
+  }
+  /** The same without remembering it, for long periods of many stocks. One call may cover ten years. */
+  async dailyRows(key: string, from: number, to: number, pri: number): Promise<number[][]> {
+    const d = await this.get(`/v3/historical-candle/${encodeURIComponent(key)}/days/1/${isoDay(to)}/${isoDay(from)}`, pri);
+    return ((d?.candles ?? []) as Json[]).map((c) => [stamp(c[0]), +c[1], +c[2], +c[3], +c[4], +c[5], +(c[6] ?? 0)]).sort((a, b) => a[0] - b[0]);
   }
 
   // ---- With the free token ----
@@ -96,6 +101,12 @@ export class Feed {
       if (q?.last_price > 0 && q.instrument_token) r.set(q.instrument_token, { t: +q.last_trade_time > 0 ? +q.last_trade_time + 330 * MIN : 0, ltp: q.last_price, prev: q.last_price - (q.net_change ?? 0), oi: q.oi ?? 0, vol: q.volume ?? 0, avg: q.average_price ?? 0, buy: q.total_buy_quantity ?? 0, sell: q.total_sell_quantity ?? 0, open: q.ohlc?.open ?? 0, high: q.ohlc?.high ?? 0, low: q.ohlc?.low ?? 0 });
     return r;
   }
+  /** Company data and news. A company without data is normal, so these answers never count as a broken connection. */
+  private async quiet(path: string, pri: number): Promise<Json> { const f = this.failed, t = this.trouble; try { return await this.get(path, pri, true); } catch (e) { this.failed = f; this.trouble = t; throw e; } }
+  /** Asks once whether this browser may read a path at all. The answer's number, or 0 when the browser gets none. */
+  async reach(path: string) { try { return (await fetch(API + path, { headers: { accept: 'application/json', authorization: 'Bearer ' + (this.token || 'none') }, signal: timeout(15000) })).status; } catch { return 0; } }
+  company(isin: string, part: string, pri = 1.5) { return this.quiet(`/v2/fundamentals/${encodeURIComponent(isin)}/${part}`, pri); }
+  news(keys: string[], pri = 1.5) { return this.quiet(`/v2/news?category=instrument_keys&page_size=100&instrument_keys=${keys.map(encodeURIComponent).join(',')}`, pri); }
   chain(s: Stock, expiry: string) { return this.get(`/v2/option/chain?instrument_key=${encodeURIComponent(s.key)}&expiry_date=${expiry}`, 0, true) as Promise<Json[]>; }
 
   /**

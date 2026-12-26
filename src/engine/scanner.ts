@@ -10,6 +10,10 @@ import { sectorOf } from './sectors';
 import { KINDS, Kind, NAMES, Series, Setup, find, leaders, parts, reasons, scoreOf } from './signals';
 import { load, save } from './store';
 import { TradeBook, TradeLeg, stockQty } from './trades';
+import { bill, slippage } from './charges';
+import { Desk } from './desk';
+import { PlanProof, Step, exitsOf, factsOf, outcome, planVerdict, provePlan, ratingOf, stepOf } from './today';
+import { TODAY_PROOF } from './today-proof';
 
 interface Slot { st: Stock; hist: Bars | null; today: Bars; at: number; s: Series | null; score: number; setups: Setup[]; ltp: number; /** When the last trade happened, and the newest time the exchange itself gave for one. */ ltpAt: number; exact: number; prev: number; vol: number; busy: boolean; bad: number }
 interface Record_ { id: string; time: number; kind: Kind; netR: number }
@@ -30,7 +34,7 @@ export class Scanner {
 
   async start() {
     this.rules = { ...DEFAULTS, ...(await load<Rules>('rules2')) }; this.feed.token = this.rules.token; await this.book.load(); await this.book.loadLock(); this.started = Date.now();
-    this.watch = new Set((await load<string[]>('watch')) ?? []); this.alerts = (await load<Alert[]>('alerts')) ?? []; this.own = (await load<Proof>('proof2')) ?? null; for (const r of (await load<Record_[]>('record3')) ?? []) this.record.set(r.id, r);
+    this.watch = new Set((await load<string[]>('watch')) ?? []); this.alerts = (await load<Alert[]>('alerts')) ?? []; this.own = (await load<Proof>('proof2')) ?? null; this.plan = (await load<PlanProof>('plan1')) ?? null; void this.checkPrivate(); void this.desk.start(); for (const r of (await load<Record_[]>('record3')) ?? []) this.record.set(r.id, r);
     this.feed.gate.resume((await load<[number, number][]>('spent')) ?? []); setInterval(() => { if (!this.paused) void save('spent', this.feed.gate.used()); }, 3000); addEventListener('online', () => this.wake?.()); this.claim();
     for (let fails = 0; ; ) {
       if (this.paused) { this.phase = 'error'; this.trouble = 'tab'; this.text = 'FNO Radar is open in another tab. Only one tab reads prices at a time, so the request limit is not used up twice.'; await this.nap(864e5); continue; }
@@ -348,7 +352,7 @@ export class Scanner {
 
   proofView() {
     const rec = [...this.record.values()], P = this.active;
-    return { ...P, own: !!this.own, testing: this.testing, error: this.testError, kinds: each((k) => { const v = P.kinds[k], mine = rec.filter((r) => r.kind === k); return { ...v, verdict: verdictOf(v), live: line(mine), liveRange: mine.length > 20 ? range(mine) : null }; }), liveDays: new Set(rec.map((r) => dayOf(r.time))).size };
+    return { ...P, plan: this.plan ?? TODAY_PROOF, own: !!this.own, testing: this.testing, error: this.testError, kinds: each((k) => { const v = P.kinds[k], mine = rec.filter((r) => r.kind === k); return { ...v, verdict: verdictOf(v), live: line(mine), liveRange: mine.length > 20 ? range(mine) : null }; }), liveDays: new Set(rec.map((r) => dayOf(r.time))).size };
   }
   /** Repeats the whole test in this browser, on prices it downloads itself. */
   async testHere() {
@@ -357,11 +361,86 @@ export class Scanner {
       const to = this.sessionDay - 1, from = to - s.testDays, picked = this.all.filter((x) => x.futKey && !x.isIndex).map((x) => ({ x, v: this.slots.get(x.symbol)?.s ? this.row(this.slots.get(x.symbol)!).turn : 0 })).sort((a, b) => b.v - a.v).slice(0, s.testStocks).map((p) => p.x), market = new Series(await this.feed.history(n.st.key, from, to, 0.5)), all: Setup[] = [], list: { symbol: string; s: Series }[] = []; let done = 0;
       await pool(picked, 4, async (st) => { const h = await this.feed.history(st.key, from, to, 0.5); if (h.t.length > 1000) { const x = new Series(h); list.push({ symbol: st.symbol, s: x }); all.push(...find(st.symbol, x, market, s)); } this.testing = `Testing past signals, ${++done} of ${picked.length} stocks${this.feed.gate.left < 160 ? '. Waiting for Upstox’s request limit, this can take up to 30 minutes' : ''}`; await sleep(0); });
       all.push(...leaders(list, s)); this.own = runProof(all, this.feed.now, picked.length); await save('proof2', this.own);
+      const by = new Map(list.map((q) => [q.symbol, q.s])); this.plan = provePlan(all.filter((u) => by.has(u.symbol)).map((u) => ({ u, r: outcome(u, by.get(u.symbol)!, s) })), picked.length, iso(this.feed.now), { line, range, day: isoDay }); await save('plan1', this.plan);
     } catch (e) { this.testError = e instanceof UserError ? e.message : 'The test stopped with an unexpected error.'; if (!(e instanceof UserError)) console.error(e); } finally { this.testing = null; }
   }
-  async useBuiltIn() { this.own = null; await save('proof2', null); }
+  async useBuiltIn() { this.own = null; this.plan = null; await save('proof2', null); await save('plan1', null); }
 
   trades() { return this.book.view(); }
+
+  // ---- The pages Today, Swing and Long term ----
+  private plan: PlanProof | null = null;
+  /** True when a visitor without a login cannot open this site, or when it runs on this device only. */
+  private isPrivate = false;
+  private async checkPrivate() {
+    const at = self.location; if (at.protocol === 'blob:' || at.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(at.hostname)) { this.isPrivate = true; return; }
+    // Asked without cookies, the way a stranger would ask. A login page in between means that strangers are kept out.
+    try { const r = await fetch(new URL('../favicon.svg?p' + Date.now(), at.href), { credentials: 'omit', redirect: 'manual', cache: 'no-store' }); this.isPrivate = r.type === 'opaqueredirect' || r.status === 401 || r.status === 403; } catch { this.isPrivate = false; }
+  }
+  /** Buy and sell calls are for the owner only, never for visitors of a public page. */
+  get mayShow() { return !!this.feed.token || this.isPrivate; }
+  readonly desk = new Desk({
+    feed: this.feed, rules: () => this.rules, shares: () => this.all.filter((s) => s.futKey && !s.isIndex), nifty: () => this.all.find((s) => s.symbol === 'NIFTY') ?? null, now: () => this.feed.now, open: () => this.open,
+    quote: (symbol) => { const x = this.slots.get(symbol); return x?.ltp ? { ltp: x.ltp, at: x.ltpAt } : null; }, finished: (symbol) => this.finished(symbol), nextDay: (d) => this.nextDay(d), tell: (title, text, symbol) => { if (this.rules.signalAlerts) this.events.push({ title, text, symbol }); },
+  });
+  private nextDay(d: number) { for (let k = d + 1; ; k++) { const w = new Date(k * DAY).getUTCDay(); if (w > 0 && w < 6 && !this.closed[isoDay(k)]) return k; } }
+  /** Today's candle of one share as a whole day, once the closing price is in. The Nifty only answers when nearly every share is ready too. */
+  private finished(symbol: string): number[] | null {
+    if (!this.marketDay || minuteOf(this.feed.now) < CLOSE + 10) return null; const whole = (x?: Slot) => !!x && x.today.t.length >= 70 && dayOf(x.today.t[0]) === this.day && minuteOf(x.at) >= CLOSE; const x = this.slots.get(symbol); if (!whole(x)) return null;
+    if (symbol === 'NIFTY') { const f = [...this.slots.values()].filter((y) => y.st.futKey && !y.st.isIndex); if (f.filter(whole).length < f.length * 0.9) return null; }
+    const b = x!.today; return [this.day * DAY, b.o[0], Math.max(...b.h), Math.min(...b.l), b.c[b.t.length - 1], b.v.reduce((a, v) => a + v, 0)];
+  }
+  /** The person's own trades are judged by the plan that is shown: two exits, not one. */
+  private planOf(k: Kind) { return planVerdict(this.plan ?? TODAY_PROOF, k); }
+  todayView() {
+    if (!this.mayShow) return { locked: true as const };
+    void this.desk.loadNews().catch(() => {}); const now = this.feed.now, m = minuteOf(now), day = this.sessionDay, n = this.slots.get('NIFTY')!, trading = this.open && day === this.day, held = this.holdAll, s = this.rules, book = this.book.day(now, s), vix = this.slots.get('VIX')?.ltp ?? 0;
+    const groups = new Map<string, number[]>(); for (const x of this.fno) { const k = sectorOf(x.st.symbol); groups.set(k, [...(groups.get(k) ?? []), (x.ltp / x.prev - 1) * 100]); } const sector = (sym: string) => { const k = sectorOf(sym), a = groups.get(k); return a && a.length > 2 && k !== 'Others' ? { name: k, chg: a.reduce((p, q) => p + q, 0) / a.length } : null; };
+    const cards = [...this.slots.values()].filter((x) => x.s && !x.st.isIndex).flatMap((x) => this.signals(x).filter((u) => dayOf(u.time) === day && this.planOf(u.kind) !== 'loses').map((u) => {
+      const r = outcome(u, x.s!, s), { x1, x2 } = exitsOf(u), risk = Math.abs(u.entry - u.stop), ltp = x.ltp || u.entry, taken = this.book.list.some((t) => t.setupId === u.id), step = stepOf(u, r, ltp, now, trading ? this.hold(x) : null, taken), facts = factsOf(x.s!, n.s!, u.dir, sector(u.symbol)), qty = stockQty(s, u.entry, risk), v = (this.plan ?? TODAY_PROOF)!.kinds[u.kind]!;
+      const cost = (to: number) => { const [b, z] = u.dir > 0 ? [u.entry, to] : [to, u.entry]; return bill('STOCK', b * qty, z * qty, s.brokerage).total + slippage('STOCK', b * qty, z * qty); }, sold = (x1 + x2) / 2;
+      return {
+        id: u.id, symbol: u.symbol, name: x.st.name, sector: sectorOf(u.symbol), kind: u.kind, label: NAMES[u.kind], dir: u.dir, time: iso(u.time), at: u.time, entry: r2(u.entry), lo: r2(u.entry - 0.3 * risk), hi: r2(u.entry + 0.3 * risk), stop: r2(r.half ? u.entry : u.stop), x1: r2(x1), x2: r2(x2), ltp: r2(ltp), step, taken, half: r.half,
+        pct: r2(r.netPct ?? u.dir * (ltp / u.entry - 1) * 100), over: r.netPct !== null, endAt: r.at && iso(r.at), qty, loss: qty ? r2(qty * risk + cost(u.stop)) : 0, gain: qty ? r2(qty * u.dir * (sold - u.entry) - cost(sold)) : 0, facts, rating: ratingOf(facts), verdict: this.planOf(u.kind), past: { n: v.last[0], win: v.last[1], avg: v.last[2] },
+        fno: !!x.st.futKey, news: this.desk.newsOf(x.st.key)?.filter((q) => now - q.at < DAY).map((q) => ({ title: q.title, link: q.link, tone: q.tone, at: iso(q.at) }))[0] ?? null, hold: trading ? this.hold(x) : null,
+      };
+    }));
+    const rank: Record<Step, number> = { 'Enter now': 0, Wait: 1, 'Old price': 2, Running: 3, 'Exit 1': 3, Missed: 5, 'Exit 2': 6, Entry: 6, Stop: 6, Time: 6 }, best = [...cards].sort((a, b) => rank[a.step] - rank[b.step] || b.rating - a.rating), why: string[] = [];
+    if (this.marketDay && m < OPEN) why.push('The market opens at 9:15.'); else if (!this.marketDay) why.push(`The market is closed today${this.closed[isoDay(dayOf(now))] ? ` (${this.closed[isoDay(dayOf(now))]})` : ''}.`); else if (m >= CLOSE) why.push('The market is closed for today.'); else if (m < OPEN + 15) why.push('The first 15 minutes are left out. Prices jump around too much.'); else if (m >= 885) why.push('There are no new suggestions after 14:45.');
+    if (held) why.push(held); if (vix >= 28) why.push(`India VIX is ${vix.toFixed(1)}. That is extreme fear, and stop losses jump.`); if (book.block) why.push(book.block);
+    const live = why.length && trading && (held || vix >= 28) ? [] : trading ? best.filter((c) => c.step === 'Enter now' || c.step === 'Wait' || c.step === 'Old price') : [], five = (d: number) => live.filter((c) => c.dir === d).slice(0, 5), shown = [...five(1), ...five(-1)];
+    if (!shown.length && !why.length) why.push('No tested signal fits right now.');
+    for (const c of shown) if (c.step === 'Enter now') this.desk.log({ id: 'today:' + c.id, tab: 'today', symbol: c.symbol, dir: c.dir, label: c.label, price: c.entry, stop: c.stop, x1: c.x1, x2: c.x2, from: c.at });
+    this.endToday();
+    return {
+      locked: false as const, open: trading, day: isoDay(day), why, vix: r2(vix), nifty: { ltp: r2(n.ltp), chg: r2((n.ltp / n.prev - 1) * 100) }, capital: s.capital, buys: five(1), sells: five(-1), running: best.filter((c) => c.step === 'Running' || c.step === 'Exit 1'), done: best.filter((c) => c.over || c.step === 'Stop' || c.step === 'Exit 2').sort((a, b) => (a.time < b.time ? 1 : -1)), missed: trading ? best.filter((c) => c.step === 'Missed') : [],
+      watch: trading && m >= OPEN + 15 ? [] : this.toWatch(), record: this.desk.record('today'), proof: this.plan ?? TODAY_PROOF,
+    };
+  }
+  /** Finishes the record of earlier suggestions, also of days on which the site was closed too early. */
+  private endToday() {
+    for (const c of this.desk.openCalls('today')) { const x = this.slots.get(c.symbol); if (!x?.s || !c.from) continue; const r = outcome({ entry: c.price, stop: c.stop, target: c.x2, dir: c.dir, time: c.from } as Setup, x.s, this.rules); if (r.netPct !== null) this.desk.close(c, r.at!, r.end, r.netPct); }
+  }
+  /** Shares that stood out in the last session, for the time before the first suggestions. */
+  private toWatch() {
+    return this.fno.map((x) => ({ x, r: this.row(x) })).filter((q) => q.r.vol >= 1.5 && Math.abs(q.r.chg) >= 1.5).sort((a, b) => b.r.vol * Math.abs(b.r.chg) - a.r.vol * Math.abs(a.r.chg)).slice(0, 8)
+      .map(({ x, r }) => { const s = x.s!, i = s.n - 1; return { symbol: r.symbol, name: r.name, chg: r.chg, vol: r.vol, ltp: r.ltp, high: r2(s.dhi[i]), low: r2(s.dlo[i]), near: r.rng >= 80 ? 'high' : r.rng <= 20 ? 'low' : 'middle' }; });
+  }
+  private guard<T>(f: () => T): T | { locked: true } { return this.mayShow ? f() : { locked: true }; }
+  swingView() { return this.guard(() => ({ locked: false as const, ...this.desk.swing() })); }
+  longView() { return this.guard(() => ({ locked: false as const, ...this.desk.long() })); }
+  share(symbol: string) { return this.guard(() => ({ locked: false as const, ...this.desk.share(symbol) })); }
+
+  // ---- Backup ----
+  private static KEEP = ['rules2', 'trades2', 'watch', 'alerts', 'record3', 'calls1', 'own1', 'lock'];
+  /** Everything the person made, as one file. The token is left out on purpose. */
+  async backup() { const data: Record<string, unknown> = {}; for (const k of Scanner.KEEP) { const v = await load<unknown>(k); if (v !== undefined) data[k] = k === 'rules2' ? { ...(v as Rules), token: '' } : v; } return { app: 'fno-radar', made: iso(this.feed.now), data }; }
+  async restore(file: { app?: string; data?: Record<string, unknown> }) {
+    if (file?.app !== 'fno-radar' || typeof file.data !== 'object' || !file.data) throw new UserError('This is not a backup of FNO Radar.'); const d = file.data;
+    for (const k of ['trades2', 'watch', 'alerts', 'record3', 'calls1', 'own1']) if (d[k] !== undefined && !Array.isArray(d[k])) throw new UserError('This backup is damaged, so nothing was changed.');
+    const rules = d.rules2 ? ({ ...DEFAULTS, ...(d.rules2 as Rules), token: this.rules.token } as Rules) : this.rules; if (validate(rules)) throw new UserError('This backup is damaged, so nothing was changed.');
+    for (const k of Scanner.KEEP) if (k !== 'rules2' && d[k] !== undefined) await save(k, d[k]); await save('rules2', rules);
+  }
 
   // ---- Opening and closing a paper trade ----
   /** A price fit to trade on: read this moment, and really traded a short time ago. While the market is shut the last price is used, only to show the sums. */

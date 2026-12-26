@@ -10,5 +10,10 @@ export function bill(seg: Segment, buy: number, sell: number, perOrder = 20): Bi
   const r = RATE[seg], side = (v: number) => (v <= 0 ? 0 : seg === 'OPT' ? perOrder : Math.min(perOrder, v * 0.0003)), brokerage = side(buy) + side(sell), exchange = ((buy + sell) * r.exchange) / 100, sebi = (buy + sell) / 1e6, stt = (sell * r.stt) / 100, stamp = (buy * r.stamp) / 100, gst = (brokerage + exchange + sebi) * 0.18;
   return { brokerage, stt, exchange, sebi, stamp, gst, total: brokerage + stt + exchange + sebi + stamp + gst };
 }
+/** Shares kept overnight or longer. STT is on both sides, and the depository takes a fee for each sale. Rates in force since 1 April 2026. */
+export function deliveryBill(buy: number, sell: number, perOrder = 20) {
+  const orders = perOrder * 2, value = buy + sell, exchange = (value * 0.00307) / 100, sebi = value / 1e6, stt = value * 0.001, stamp = buy * 0.00015, depot = 20, gst = (orders + exchange + sebi + depot) * 0.18;
+  return orders + stt + exchange + sebi + stamp + depot + gst;
+}
 /** Paper trades fill at the last price. Real orders do worse, so a little is taken off each side. */
 export const slippage = (seg: Segment, buy: number, sell: number) => ((buy + sell) * RATE[seg].slip) / 100;

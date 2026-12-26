@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { Desk } from './engine/desk';
 import type { Scanner } from './engine/scanner';
 import { keep, recall } from './format';
 
@@ -25,6 +26,17 @@ export type OiView = Out<'oiView'>;
 export type Straddle = Out<'straddle'>;
 export type TradeCheck = Out<'checkTake'>;
 export type HealthView = Out<'health'>;
+type Open<T> = Exclude<T, { locked: true }>;
+export type TodayView = Out<'todayView'>;
+export type TodayCard = Open<TodayView>['buys'][number];
+export type SwingView = Out<'swingView'>;
+export type SwingCard = Extract<Open<SwingView>, { ready: true }>['buys'][number];
+export type LongView = Out<'longView'>;
+export type LongRow = Extract<Open<LongView>, { ready: true }>['rows'][number];
+export type ShareView = Out<'share'>;
+export type SwingProofView = ReturnType<Desk['proofView']>;
+export type CallBook = ReturnType<Desk['record']>;
+export type CompanyState = ReturnType<Desk['companyState']>;
 
 export const PAGES = [
   'market',

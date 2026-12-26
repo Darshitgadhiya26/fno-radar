@@ -1,0 +1,54 @@
+@scope (.c-ruleproof) to (:scope .part > *) {
+  :scope {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  :scope p {
+    margin: 0;
+    max-width: 80ch;
+  }
+  :scope .wrap {
+    overflow-x: auto;
+  }
+  :scope table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 760px;
+  }
+  :scope th,
+  :scope td {
+    text-align: right;
+    padding: 9px 10px;
+    border-top: 1px solid var(--line);
+    vertical-align: top;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  :scope thead th {
+    border: 0;
+    color: var(--soft);
+    font-weight: 500;
+  }
+  :scope th:first-child {
+    text-align: left;
+    white-space: normal;
+    min-width: 230px;
+    font-weight: 400;
+  }
+  :scope th b {
+    margin-right: 8px;
+  }
+  :scope small {
+    display: block;
+    color: var(--soft);
+    line-height: 1.35;
+    margin-top: 2px;
+  }
+  :scope .acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+}

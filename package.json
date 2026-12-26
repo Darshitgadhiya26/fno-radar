@@ -7,7 +7,7 @@
     "start": "vite --open",
     "check": "tsc --noEmit",
     "build": "tsc --noEmit && vite build && node tools/onefile.mjs",
-    "test": "node test/selftest.mjs"
+    "test": "node test/selftest.mjs && node test/ideas.mjs"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.34",

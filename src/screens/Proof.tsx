@@ -4,6 +4,7 @@ import { Button, Notice, Verdict } from '../design/kit';
 import { KINDS, Kind, NAMES } from '../engine/signals';
 import { useEvery } from '../hooks';
 import { VERDICT } from '../parts/Parts';
+import { RuleProof } from '../parts/RuleProof';
 import './Proof.css';
 import { HOW } from './Signals';
 
@@ -141,6 +142,47 @@ export function Proof() {
               </table>
             </div>
           </section>
+          {v.plan && (
+            <section className="panel">
+              <h3>The same signals with two exits, as on the Today page</h3>
+              <p className="soft sm">
+                Half is sold at exit price 1, then the stop loss moves to the entry price. The rest ends at exit price 2, at the stop loss
+                or at 15:15. Last part of the test, from {day(v.plan.split)}.
+              </p>
+              <div className="wrap">
+                <table className="plan">
+                  <thead>
+                    <tr>
+                      <th>Signal type</th>
+                      <th>Trades</th>
+                      <th>Won</th>
+                      <th>Average</th>
+                      <th>Likely range</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {KINDS.map((k) => {
+                      const q = v.plan?.kinds[k];
+                      return (
+                        q && (
+                          <tr key={k}>
+                            <th>{NAMES[k]}</th>
+                            <td>{q.last[0].toLocaleString('en-IN')}</td>
+                            <td>{q.last[1].toFixed(0)}%</td>
+                            <td className={cx(q.last[2] > 0 && 'up', q.last[2] < 0 && 'dn')}>{signed(q.last[2], 2)}R</td>
+                            <td>
+                              {signed(q.low, 2)} to {signed(q.high, 2)}
+                            </td>
+                          </tr>
+                        )
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+          <RuleProof />
           <div className="two">
             <section className="panel">
               <h3>Your own live record</h3>

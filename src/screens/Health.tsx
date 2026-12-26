@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { HealthView, clock, cx, day, useApi } from '../api';
+import { CompanyState, HealthView, clock, cx, day, useApi } from '../api';
 import { Button, Notice } from '../design/kit';
-import { useEvery } from '../hooks';
+import { useCall, useEvery } from '../hooks';
 import { Tag } from '../parts/Safety';
 import './Health.css';
 
@@ -18,11 +18,27 @@ const span = (ms: number) => {
         : `${Math.round(s / 86400)} days`;
 };
 
+const companyText = (c: CompanyState | null, token: boolean) =>
+  !c?.reach
+    ? 'Checking'
+    : !c.reach.company
+      ? 'This browser is not allowed to read them'
+      : !token
+        ? 'Ready, needs the free token'
+        : c.text
+          ? c.text
+          : c.have
+            ? `${c.have} of ${c.of} companies${c.reading ? ', reading more' : ''}`
+            : c.reach.company < 300
+              ? 'Ready. They load when you open Long term'
+              : `Upstox answered with error ${c.reach.company}`;
+
 export function Health() {
   const api = useApi();
   const [h, setH] = useState<HealthView | null>(null);
   const [all, setAll] = useState(false);
   useEvery(() => void api.call<HealthView>('health').then(setH, () => {}), 1500);
+  const { value: co } = useCall<CompanyState>('companyState', [], 4000);
   const s = api.snap!;
   if (!h) return <p className="soft">Checking…</p>;
   const f = s.fresh;
@@ -67,6 +83,7 @@ export function Health() {
           ['Late or repeated ticks ignored', String(h.late + h.twice)],
         ] as [string, string][])
       : []),
+    ['Company results and news', companyText(co, h.token)],
     ['Requests in 30 minutes', `${Math.max(0, h.used).toLocaleString('en-IN')} of ${h.limit.toLocaleString('en-IN')}`],
     [
       'This device’s clock',
