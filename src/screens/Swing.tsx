@@ -106,8 +106,8 @@ export function Swing() {
           six weeks.
         </p>
         <p className="soft sm">
-          For paper trading. No swing rule is proven yet. {dropped} of {dropped + shown.length} well-known rules lost money in the test and
-          are left out here. That includes nearly all rules for selling first.
+          For paper trading. No swing rule is proven yet. {dropped} of {dropped + shown.length} well-known rules lost money in the final
+          check of the test, from April 2024 on, and are left out here. That includes nearly all rules for selling first.
         </p>
       </div>
       {v.buys.length > 0 && (

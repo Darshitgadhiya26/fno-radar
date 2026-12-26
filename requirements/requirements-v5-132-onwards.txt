@@ -33,14 +33,16 @@ WHAT THE TESTS SAID (most important)
   costs. The best two lost 0.03% and 0.06% a
   trade. So Today starts with NO TRADE. You
   can switch the signals on for practice.
-- SWING, 216 shares, 2018 to 2026: 9 of 10
+- SWING, 216 shares, 2018 to 2026: in the
+  final check, from April 2024 on, 9 of 10
   rules lost. Only Leader (buy the 5 strongest
   shares, once a week) made +0.9% a trade, but
   on 137 trades. That can still be luck, so it
   says NOT PROVEN.
-- LONG TERM: the price rule alone did not beat
-  plain buying after April 2024. The company
-  score is new and has no record yet.
+- LONG TERM: the price rule alone made money
+  over the 9 years, but nothing after costs
+  since April 2024. The company score is new
+  and has no record yet.
 
 S. TODAY TAB (buy and sell for one day)
 132. HIGH - DONE - New tab Today: shares to

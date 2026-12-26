@@ -66,8 +66,8 @@ export function Long() {
         )}
         {v.problem && <Notice>{v.problem}</Notice>}
         <p className="soft sm">
-          The points measure the quality of a company, not the chance of profit. The price rule behind the trend part did not beat plain
-          buying in a test on nine years. Exit prices are careful estimates. Nobody knows the price of next year.
+          The points measure the quality of a company, not the chance of profit. In the test, the price rule behind the trend part has made
+          no money after costs since April 2024. Exit prices are careful estimates. Nobody knows the price of next year.
         </p>
       </div>
       <div ref={top} className="anchor" />

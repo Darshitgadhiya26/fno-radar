@@ -16,7 +16,7 @@ Where the menu stands (automatic, bottom, left side) and which four pages come f
 ## What the tests say
 
 - Intraday, 80 shares, 2 July 2025 to 23 December 2026: every signal type lost money after costs. The Today page therefore starts with "No trade" and shows signals for practice only when asked.
-- Swing, 216 shares, 2018 to 2026: 9 of 10 rules lost. "Leader, buy" made a small profit on 137 trades, which is not proof.
+- Swing, 216 shares, 2018 to 2026: in the years kept back for the final check (from April 2024) 9 of 10 rules lost. "Leader, buy" made a small profit on 137 trades, which is not proof.
 - Long term: company results, strength, trend, value, news and owners give points. They cannot be tested on the past, because the price source gives no old news and no dates of old results.
 
 The numbers are in `src/engine/today-proof.ts` and `src/engine/swing-proof.ts`. They are copied from the test in the app. Do not tune a rule after seeing them.
