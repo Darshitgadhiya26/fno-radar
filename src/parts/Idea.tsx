@@ -149,6 +149,11 @@ export function Outside({ symbol }: { symbol: string }) {
     showIntervalTabs: true,
     displayMode: 'single',
     colorTheme: api.theme,
+    // The same fields that TradingView's own embed script adds
+    utm_source: location.hostname,
+    utm_medium: 'widget',
+    utm_campaign: 'technical-analysis',
+    'page-uri': location.host + location.pathname,
   };
   return (
     <section className="part c-outside">
