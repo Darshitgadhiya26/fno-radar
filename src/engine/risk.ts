@@ -20,6 +20,8 @@ export interface Order {
   /** Prices of the share or index. For a strategy they are rupees of loss and profit, 0 for none. */
   stop: number;
   target: number;
+  /** With two exits: here half is closed, and the rest at the target. */
+  x1?: number;
   option?: { strike: number; call: boolean; iv: number; years: number };
   legs?: OptionLeg[];
   /** Days until an option expires. */
@@ -102,6 +104,7 @@ export interface Check {
   under: number;
   stop: number | null;
   target: number | null;
+  x1: number | null;
   /** Loss at the stop: before costs, the costs, and together. */
   gross: number;
   cost: Costs;
@@ -155,7 +158,8 @@ export function check(o: Order, r: Rules, s: Standing): Check {
     margin = exact ? paid : worst !== null ? Math.max(worst, paid) : Math.max(sold(true), sold(false)) * o.under * (o.isIndex ? MARGIN.index : MARGIN.stock);
   } else {
     const x = ends(o, o.stop, per); cost = x.cost; gross = Math.max(0, -x.gross); loss = gross + cost.total;
-    if (Number.isFinite(o.target)) { const y = ends(o, o.target, per); reward = y.gross - y.cost.total; }
+    const half = o.x1 ? Math.floor(o.qty / 2) : 0, at = (qty: number, px: number) => { const y = ends({ ...o, qty }, px, per); return qty ? y.gross - y.cost.total : 0; };
+    if (Number.isFinite(o.target)) reward = at(half, o.x1 ?? 0) + at(o.qty - half, o.target);
     const full = o.entry * o.qty;
     worst = o.kind === 'OPT' ? full + cost.total : null;
     margin = o.kind === 'STOCK' ? full * MARGIN.share : o.kind === 'OPT' ? full : o.under * o.qty * (o.isIndex ? MARGIN.index : MARGIN.stock);
@@ -188,7 +192,7 @@ export function check(o: Order, r: Rules, s: Standing): Check {
   if (o.kind === 'FUT' || (o.kind === 'MULTI' && worst === null)) warns.push('If the price jumps past your stop, the loss can be bigger than planned.');
 
   return {
-    label: o.label, kind: o.kind, dir: o.dir, qty: o.qty, lot: o.lot, lots, entry: round(o.entry), under: round(o.under), stop: o.stop > 0 ? round(o.stop) : null, target: Number.isFinite(o.target) && o.target > 0 ? round(o.target) : null,
+    label: o.label, kind: o.kind, dir: o.dir, qty: o.qty, lot: o.lot, lots, entry: round(o.entry), under: round(o.under), stop: o.stop > 0 ? round(o.stop) : null, target: Number.isFinite(o.target) && o.target > 0 ? round(o.target) : null, x1: o.x1 ? round(o.x1) : null,
     gross: round(gross), cost: { brokerage: round(cost.brokerage), taxes: round(cost.taxes), slip: round(cost.slip), total: round(cost.total) }, loss: loss === null ? null : round(loss), limit: round(limit), reward: reward === null ? null : round(reward), rr: rr === null ? null : round(rr),
     worst: worst === null ? null : round(worst), margin: round(margin), exact, free: round(Math.max(0, free)), openRisk: round(s.openRisk), left: round(left), after: round(Math.max(0, left - (loss ?? 0))), blocks, warns,
   };

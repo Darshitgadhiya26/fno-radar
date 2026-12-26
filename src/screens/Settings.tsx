@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Settings, errorText, rupees, useApi } from '../api';
 import { Button, Check, Notice, Num, Words } from '../design/kit';
+import { Backup } from '../parts/Backup';
 import { DesignPicker } from '../parts/DesignPicker';
+import { MenuPicker } from '../parts/MenuPicker';
 import './Settings.css';
 
 type NumKey = { [K in keyof Settings]-?: Settings[K] extends number ? K : never }[keyof Settings];
@@ -52,6 +54,7 @@ export function SettingsPage() {
         <>
           <h2>Settings</h2>
           <DesignPicker />
+          <MenuPicker />
           <section className="panel">
             <h3>
               {v.hasToken ? (s?.ticks ? 'Tick-by-tick prices are on' : 'Your Upstox token is saved') : 'Tick-by-tick prices, optional'}
@@ -140,6 +143,7 @@ export function SettingsPage() {
               </Button>
             </p>
           </section>
+          <Backup />
           {msg && <div role="status">{bad ? <Notice>{msg}</Notice> : <p className="up">{msg}</p>}</div>}
         </>
       )}

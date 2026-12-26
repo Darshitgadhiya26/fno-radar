@@ -156,6 +156,82 @@
   }
   :scope .phone {
     display: none;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 70;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  :scope .phone > a,
+  :scope .phone > button:not(.veil) {
+    background: none;
+    border: 0;
+    color: var(--soft);
+    text-decoration: none;
+    min-height: 58px;
+    padding: 7px 2px;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    font-size: 0.84rem;
+    position: relative;
+  }
+  :scope .phone > [aria-current],
+  :scope .phone > .cur,
+  :scope .phone > [aria-expanded='true'] {
+    color: var(--ink) !important;
+    font-weight: 650;
+  }
+  :scope .phone > [aria-current]::before,
+  :scope .phone > .cur::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    width: 34px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--brand);
+  }
+  :scope .veil {
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / 0.5);
+    border: 0;
+  }
+  :scope .sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    border-radius: 18px 18px 0 0;
+    padding: 16px 12px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  :scope .sheet a,
+  :scope .sheet button {
+    border: 0;
+    padding: 4px;
+    color: inherit;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 6px;
+    min-height: 76px;
+    border-radius: var(--r);
+    text-decoration: none;
+    background: var(--raise);
+    font-size: 0.92rem;
+    text-align: center;
+  }
+  :scope .sheet [aria-current] {
+    box-shadow: inset 0 0 0 2px var(--brand);
   }
   :scope .toasts {
     position: fixed;
@@ -266,84 +342,114 @@
       right: 14px;
       bottom: 84px;
     }
-    :scope .phone {
+  }
+  /* The person's own choice in Settings. Automatic: a side menu on a computer, a bottom menu on a phone. */
+  @media (max-width: 760px) {
+    :scope.m-auto .phone,
+    :scope.m-side .phone {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      position: fixed;
-      inset: auto 0 0;
-      z-index: 70;
-      background: var(--panel);
-      border-top: 1px solid var(--line);
-      padding-bottom: env(safe-area-inset-bottom);
     }
-    :scope .phone > a,
-    :scope .phone > button:not(.veil) {
-      background: none;
+    :scope.m-side {
+      --side: 66px;
+      padding-left: var(--side);
+    }
+    :scope.m-side .phone {
+      inset: 0 auto 0 0;
+      width: var(--side);
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: 4px;
+      background: var(--rail);
       border: 0;
-      color: var(--soft);
-      text-decoration: none;
-      min-height: 58px;
-      padding: 7px 2px;
-      display: grid;
-      justify-items: center;
-      align-content: center;
-      gap: 2px;
-      font-size: 0.84rem;
-      position: relative;
+      border-right: 1px solid var(--line);
+      padding: calc(10px + env(safe-area-inset-top)) 0 10px;
     }
-    :scope .phone > [aria-current],
-    :scope .phone > .cur,
-    :scope .phone > [aria-expanded='true'] {
-      color: var(--ink) !important;
-      font-weight: 650;
+    :scope.m-side .phone > a,
+    :scope.m-side .phone > button:not(.veil) {
+      color: var(--rail-ink);
+      font-size: 0.8rem;
+      min-height: 62px;
+      line-height: 1.15;
     }
-    :scope .phone > [aria-current]::before,
-    :scope .phone > .cur::before {
-      content: '';
-      position: absolute;
-      top: -1px;
-      width: 34px;
-      height: 3px;
-      border-radius: 0 0 3px 3px;
-      background: var(--brand);
+    :scope.m-side .phone > [aria-current],
+    :scope.m-side .phone > .cur,
+    :scope.m-side .phone > [aria-expanded='true'] {
+      color: #fff !important;
     }
-    :scope .veil {
-      position: fixed;
-      inset: 0;
-      background: rgb(0 0 0 / 0.5);
-      border: 0;
-    }
-    :scope .sheet {
-      position: absolute;
+    :scope.m-side .phone > [aria-current]::before,
+    :scope.m-side .phone > .cur::before {
+      top: 12px;
+      bottom: 12px;
       left: 0;
-      right: 0;
-      bottom: 100%;
-      background: var(--panel);
-      border-top: 1px solid var(--line);
-      border-radius: 18px 18px 0 0;
-      padding: 16px 12px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      width: 3px;
+      height: auto;
+      border-radius: 0 3px 3px 0;
     }
-    :scope .sheet a,
-    :scope .sheet button {
+    :scope.m-side .sheet {
+      left: 100%;
+      right: auto;
+      top: 0;
+      bottom: 0;
+      width: calc(100vw - var(--side));
+      overflow-y: auto;
       border: 0;
-      padding: 4px;
-      color: inherit;
-      display: grid;
-      justify-items: center;
-      align-content: center;
-      gap: 6px;
-      min-height: 76px;
-      border-radius: var(--r);
-      text-decoration: none;
-      background: var(--raise);
-      font-size: 0.92rem;
-      text-align: center;
+      border-radius: 0;
+      color: var(--ink);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
     }
-    :scope .sheet [aria-current] {
-      box-shadow: inset 0 0 0 2px var(--brand);
+    :scope.m-side footer {
+      padding-bottom: 30px;
+    }
+    :scope.m-side .toasts {
+      bottom: 14px;
+      width: min(370px, calc(100vw - 94px));
+    }
+  }
+  :scope.m-bottom .rail {
+    display: none;
+  }
+  :scope.m-bottom .phone {
+    display: grid;
+  }
+  @media (min-width: 761px) {
+    :scope.m-bottom {
+      grid-template-columns: minmax(0, 1fr) 306px;
+    }
+    :scope.m-bottom .mark {
+      display: block;
+      font-weight: 750;
+      font-stretch: 116%;
+      font-size: 1.2rem;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    :scope.m-bottom .phone {
+      grid-template-columns: repeat(5, 132px);
+      justify-content: center;
+    }
+    :scope.m-bottom .sheet {
+      left: 50%;
+      right: auto;
+      translate: -50% 0;
+      width: min(860px, 100vw);
+      grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+      border: 1px solid var(--line);
+      border-bottom: 0;
+    }
+    :scope.m-bottom footer {
+      padding-bottom: 96px;
+    }
+    :scope.m-bottom .toasts {
+      bottom: 84px;
+    }
+    :scope.m-bottom .side {
+      padding-bottom: 80px;
+    }
+  }
+  @media (min-width: 761px) and (max-width: 1500px) {
+    :scope.m-bottom {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 }

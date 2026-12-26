@@ -5,7 +5,18 @@ import type { IconName } from '../parts/icons';
 const T = (id: Page & IconName, name: string) => ({ id, name });
 
 export const GROUPS = [
-  { name: 'Trade', tabs: [T('market', 'Market'), T('signals', 'Signals'), T('stocks', 'Stocks'), T('options', 'Options')] },
+  {
+    name: 'Trade',
+    tabs: [
+      T('market', 'Market'),
+      T('today', 'Today'),
+      T('swing', 'Swing'),
+      T('long', 'Long term'),
+      T('signals', 'Signals'),
+      T('stocks', 'Stocks'),
+      T('options', 'Options'),
+    ],
+  },
   {
     name: 'Analyse',
     tabs: [T('strategy', 'Strategy builder'), T('charts', 'Multi chart'), T('sectors', 'Sectors'), T('oi', 'OI build-up')],
@@ -30,7 +41,9 @@ export const TABS = GROUPS.flatMap((g) => g.tabs);
 
 /** What every top bar and menu needs to know, whatever it looks like. */
 export function useNav() {
-  const { snap, page } = useApi();
+  const { snap, page, menu, dock } = useApi();
+  const first = dock.map((p) => TABS.find((t) => t.id === p)!);
+  const rest = TABS.filter((t) => !dock.includes(t.id));
   const here = page === 'stock' ? 'stocks' : page;
   const strip = (snap?.indices ?? []).filter((i) => ['NIFTY', 'BANKNIFTY', 'VIX'].includes(i.symbol));
   const running = useMemo(
@@ -43,7 +56,7 @@ export function useNav() {
     : snap.open
       ? `Open, ${clock(snap.now)}`
       : `${snap.why ? snap.why + ', c' : 'C'}losed. Opens ${day(snap.next, true)}, ${clock(snap.next)}`;
-  return { here, strip, running, state, open: !!snap?.open, fresh: snap?.open ? snap.fresh : null };
+  return { menu, first, rest, here, strip, running, state, open: !!snap?.open, fresh: snap?.open ? snap.fresh : null };
 }
 /** Puts the cursor in the search box of the top bar. */
 export function focusSearch() {

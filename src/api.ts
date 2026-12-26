@@ -40,6 +40,9 @@ export type CompanyState = ReturnType<Desk['companyState']>;
 
 export const PAGES = [
   'market',
+  'today',
+  'swing',
+  'long',
   'signals',
   'stocks',
   'stock',
@@ -63,6 +66,11 @@ export type Page = (typeof PAGES)[number];
 export const DESIGNS = ['pro', 'astryx'] as const;
 export type Design = (typeof DESIGNS)[number];
 export type Theme = 'dark' | 'light';
+/** Where the menu stands. Automatic follows the design: at the bottom on a phone, at the side or on top on a computer. */
+export const MENUS = ['auto', 'bottom', 'side'] as const;
+export type Menu = (typeof MENUS)[number];
+/** The four pages that are always one tap away. The rest is under More. */
+export const FIRST: Page[] = ['market', 'today', 'swing', 'long'];
 export interface Toast {
   id: number;
   title: string;
@@ -80,11 +88,20 @@ interface State {
   learnt: boolean;
   theme: Theme;
   design: Design;
+  menu: Menu;
+  dock: Page[];
   toasts: Toast[];
   rows: Map<string, Row>;
 }
 
 const root = document.documentElement;
+const savedMenu = () => recall<string>('menu', 'auto');
+/** Four different pages that exist. Anything else, for example from an old version, is ignored. */
+function goodDock(v: unknown): Page[] | null {
+  return Array.isArray(v) && v.length === 4 && new Set(v).size === 4 && v.every((p) => PAGES.includes(p as Page) && p !== 'stock')
+    ? (v as Page[])
+    : null;
+}
 const data: State = {
   snap: null,
   stopped: false,
@@ -94,6 +111,8 @@ const data: State = {
   learnt: recall('learnt', false),
   theme: root.dataset.theme === 'light' ? 'light' : 'dark',
   design: root.dataset.design === 'astryx' ? 'astryx' : 'pro',
+  menu: MENUS.find((m) => m === savedMenu()) ?? 'auto',
+  dock: goodDock(recall<unknown>('dock', null)) ?? FIRST,
   toasts: [],
   rows: new Map(),
 };
@@ -159,6 +178,14 @@ function look(change: { theme?: Theme; design?: Design }) {
   keep('design', design);
   patch({ theme, design });
 }
+/** Where the menu stands and which pages come first in it. */
+function setMenu(change: { menu?: Menu; dock?: Page[] }) {
+  const menu = change.menu ?? api.menu;
+  const dock = goodDock(change.dock) ?? api.dock;
+  keep('menu', JSON.stringify(menu));
+  keep('dock', JSON.stringify(dock));
+  patch({ menu, dock });
+}
 const flip = () => look({ theme: api.theme === 'dark' ? 'light' : 'dark' });
 function markLearnt() {
   keep('learnt', 'true');
@@ -215,7 +242,7 @@ function drop(id: number) {
 }
 
 // ---------- the store
-const actions = { call, refresh, go, look, flip, markLearnt, say, drop, message };
+const actions = { call, refresh, go, look, setMenu, flip, markLearnt, say, drop, message };
 export type Api = State & typeof actions;
 /** Always the newest state. Screens use useApi(); loops and timers that outlive one drawing read this. */
 export let api: Api = { ...data, ...actions };

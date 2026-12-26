@@ -1,5 +1,5 @@
 import { deliveryBill } from './charges';
-import { Company, HOLD_FROM, PriceSide, Verdict, judge, keep, readCompany } from './company';
+import { Company, HOLD_FROM, Plan, PriceSide, Verdict, judge, keep, readCompany } from './company';
 import { Bars, DAY, Rules, Stock, UserError, dayOf, iso, isoDay, join, lower, pool, slice, sleep } from './core';
 import { Feed, TokenError } from './feed';
 import { News, readNews } from './news';
@@ -7,7 +7,7 @@ import { sectorOf } from './sectors';
 import { load, save } from './store';
 import { COST, Daily, PLAN, Rule, Side, Swing, SwingProof, findSwing, leadersOf, runSwing, toDaily, verdictOfRule } from './swing';
 import { SWING_PROOF } from './swing-proof';
-import { Fact, ratingOf } from './today';
+import { Fact, onTick, ratingOf } from './today';
 
 /** What the desk needs from the scanner. */
 export interface Host {
@@ -67,6 +67,8 @@ const bankLike = (symbol: string) => {
   const s = sectorOf(symbol);
   return s === 'Banks' || (s === 'Finance' && !FEES.has(symbol));
 };
+/** Prices the exchange would take. */
+const steps = (p: Plan) => ({ lo: onTick(p.lo, 1), hi: onTick(p.hi, -1), stop: onTick(p.stop), x1: onTick(p.x1), x2: onTick(p.x2) });
 export const RULE_NAME: Record<Rule, string> = {
   breakout: 'Breakout',
   pullback: 'Pullback',
@@ -291,7 +293,7 @@ export class Desk {
       {
         name: 'Long trend',
         side: side(c[i] - s.sma200[i]),
-        text: `Price is ${c[i] > s.sma200[i] ? 'above' : 'below'} its 200-day average ${s.sma200[i].toFixed(2)}`,
+        text: `Price is ${c[i] > s.sma200[i] ? 'above' : 'below'} its 200-day average ${s.sma200[i].toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
       },
       {
         name: 'Short trend',
@@ -387,11 +389,11 @@ export class Desk {
         label: RULE_NAME[x.rule],
         dir: x.dir,
         day: isoDay(x.day),
-        lo: r2(x.lo),
-        hi: r2(x.hi),
-        stop: r2(x.half ? x.entry : x.stop),
-        x1: r2(x.x1),
-        x2: r2(x.x2),
+        lo: onTick(x.lo, 1),
+        hi: onTick(x.hi, -1),
+        stop: onTick(x.half ? x.entry : x.stop),
+        x1: onTick(x.x1),
+        x2: onTick(x.x2),
         entry: x.entry ? r2(x.entry) : null,
         since: x.entryDay ? isoDay(x.entryDay) : null,
         until: PLAN[x.rule].days,
@@ -667,11 +669,7 @@ export class Desk {
           blocks: v.blocks,
           fit,
           plan: v.plan && {
-            lo: r2(v.plan.lo),
-            hi: r2(v.plan.hi),
-            stop: r2(v.plan.stop),
-            x1: r2(v.plan.x1),
-            x2: r2(v.plan.x2),
+            ...steps(v.plan),
             how: v.plan.how,
             inside: p.ltp >= v.plan.lo && p.ltp <= v.plan.hi,
           },
@@ -724,7 +722,7 @@ export class Desk {
       name: st.name,
       sector: sectorOf(symbol),
       ltp: r2(j.p.ltp),
-      verdict: { ...j.v, parts: j.v.parts.map((x) => ({ ...x, got: r2(x.got) })) },
+      verdict: { ...j.v, plan: j.v.plan && { ...j.v.plan, ...steps(j.v.plan) }, parts: j.v.parts.map((x) => ({ ...x, got: r2(x.got) })) },
       read: c && iso(c.at + 330 * 60000),
       sales: c?.sales ?? [],
       profit: c?.profit ?? [],

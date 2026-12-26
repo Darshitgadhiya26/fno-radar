@@ -12,7 +12,7 @@ import { load, save } from './store';
 import { TradeBook, TradeLeg, stockQty } from './trades';
 import { bill, slippage } from './charges';
 import { Desk } from './desk';
-import { PlanProof, Step, exitsOf, factsOf, outcome, planVerdict, provePlan, ratingOf, stepOf } from './today';
+import { PlanProof, Step, exitsOf, factsOf, outcome, planVerdict, provePlan, ratingOf, stepOf, NEAR, PRACTICE, onTick } from './today';
 import { TODAY_PROOF } from './today-proof';
 
 interface Slot { st: Stock; hist: Bars | null; today: Bars; at: number; s: Series | null; score: number; setups: Setup[]; ltp: number; /** When the last trade happened, and the newest time the exchange itself gave for one. */ ltpAt: number; exact: number; prev: number; vol: number; busy: boolean; bad: number }
@@ -392,15 +392,16 @@ export class Scanner {
   }
   /** The person's own trades are judged by the plan that is shown: two exits, not one. */
   private planOf(k: Kind) { return planVerdict(this.plan ?? TODAY_PROOF, k); }
-  todayView() {
-    if (!this.mayShow) return { locked: true as const };
+  /** `practice` also shows the two best types when they lost in the test. The person has to ask for it. */
+  todayView(practice = false) {
+    if (!this.mayShow) return { locked: true as const }; const good = KINDS.filter((k) => this.planOf(k) !== 'loses'), show = new Set<Kind>(practice ? [...good, ...PRACTICE] : good);
     void this.desk.loadNews().catch(() => {}); const now = this.feed.now, m = minuteOf(now), day = this.sessionDay, n = this.slots.get('NIFTY')!, trading = this.open && day === this.day, held = this.holdAll, s = this.rules, book = this.book.day(now, s), vix = this.slots.get('VIX')?.ltp ?? 0;
     const groups = new Map<string, number[]>(); for (const x of this.fno) { const k = sectorOf(x.st.symbol); groups.set(k, [...(groups.get(k) ?? []), (x.ltp / x.prev - 1) * 100]); } const sector = (sym: string) => { const k = sectorOf(sym), a = groups.get(k); return a && a.length > 2 && k !== 'Others' ? { name: k, chg: a.reduce((p, q) => p + q, 0) / a.length } : null; };
-    const cards = [...this.slots.values()].filter((x) => x.s && !x.st.isIndex).flatMap((x) => this.signals(x).filter((u) => dayOf(u.time) === day && this.planOf(u.kind) !== 'loses').map((u) => {
+    const cards = [...this.slots.values()].filter((x) => x.s && !x.st.isIndex).flatMap((x) => this.signals(x).filter((u) => dayOf(u.time) === day && show.has(u.kind)).map((u) => {
       const r = outcome(u, x.s!, s), { x1, x2 } = exitsOf(u), risk = Math.abs(u.entry - u.stop), ltp = x.ltp || u.entry, taken = this.book.list.some((t) => t.setupId === u.id), step = stepOf(u, r, ltp, now, trading ? this.hold(x) : null, taken), facts = factsOf(x.s!, n.s!, u.dir, sector(u.symbol)), qty = stockQty(s, u.entry, risk), v = (this.plan ?? TODAY_PROOF)!.kinds[u.kind]!;
       const cost = (to: number) => { const [b, z] = u.dir > 0 ? [u.entry, to] : [to, u.entry]; return bill('STOCK', b * qty, z * qty, s.brokerage).total + slippage('STOCK', b * qty, z * qty); }, sold = (x1 + x2) / 2;
       return {
-        id: u.id, symbol: u.symbol, name: x.st.name, sector: sectorOf(u.symbol), kind: u.kind, label: NAMES[u.kind], dir: u.dir, time: iso(u.time), at: u.time, entry: r2(u.entry), lo: r2(u.entry - 0.3 * risk), hi: r2(u.entry + 0.3 * risk), stop: r2(r.half ? u.entry : u.stop), x1: r2(x1), x2: r2(x2), ltp: r2(ltp), step, taken, half: r.half,
+        id: u.id, symbol: u.symbol, name: x.st.name, sector: sectorOf(u.symbol), kind: u.kind, label: NAMES[u.kind], dir: u.dir, time: iso(u.time), at: u.time, entry: r2(u.entry), lo: onTick(u.entry - NEAR * risk, 1), hi: onTick(u.entry + NEAR * risk, -1), stop: onTick(r.half ? u.entry : u.stop), x1: onTick(x1), x2: onTick(x2), ltp: r2(ltp), step, taken, half: r.half,
         pct: r2(r.netPct ?? u.dir * (ltp / u.entry - 1) * 100), over: r.netPct !== null, endAt: r.at && iso(r.at), qty, loss: qty ? r2(qty * risk + cost(u.stop)) : 0, gain: qty ? r2(qty * u.dir * (sold - u.entry) - cost(sold)) : 0, facts, rating: ratingOf(facts), verdict: this.planOf(u.kind), past: { n: v.last[0], win: v.last[1], avg: v.last[2] },
         fno: !!x.st.futKey, news: this.desk.newsOf(x.st.key)?.filter((q) => now - q.at < DAY).map((q) => ({ title: q.title, link: q.link, tone: q.tone, at: iso(q.at) }))[0] ?? null, hold: trading ? this.hold(x) : null,
       };
@@ -409,12 +410,12 @@ export class Scanner {
     if (this.marketDay && m < OPEN) why.push('The market opens at 9:15.'); else if (!this.marketDay) why.push(`The market is closed today${this.closed[isoDay(dayOf(now))] ? ` (${this.closed[isoDay(dayOf(now))]})` : ''}.`); else if (m >= CLOSE) why.push('The market is closed for today.'); else if (m < OPEN + 15) why.push('The first 15 minutes are left out. Prices jump around too much.'); else if (m >= 885) why.push('There are no new suggestions after 14:45.');
     if (held) why.push(held); if (vix >= 28) why.push(`India VIX is ${vix.toFixed(1)}. That is extreme fear, and stop losses jump.`); if (book.block) why.push(book.block);
     const live = why.length && trading && (held || vix >= 28) ? [] : trading ? best.filter((c) => c.step === 'Enter now' || c.step === 'Wait' || c.step === 'Old price') : [], five = (d: number) => live.filter((c) => c.dir === d).slice(0, 5), shown = [...five(1), ...five(-1)];
-    if (!shown.length && !why.length) why.push('No tested signal fits right now.');
+    if (!shown.length && !why.length) why.push('No signal fits right now.');
     for (const c of shown) if (c.step === 'Enter now') this.desk.log({ id: 'today:' + c.id, tab: 'today', symbol: c.symbol, dir: c.dir, label: c.label, price: c.entry, stop: c.stop, x1: c.x1, x2: c.x2, from: c.at });
     this.endToday();
     return {
       locked: false as const, open: trading, day: isoDay(day), why, vix: r2(vix), nifty: { ltp: r2(n.ltp), chg: r2((n.ltp / n.prev - 1) * 100) }, capital: s.capital, buys: five(1), sells: five(-1), running: best.filter((c) => c.step === 'Running' || c.step === 'Exit 1'), done: best.filter((c) => c.over || c.step === 'Stop' || c.step === 'Exit 2').sort((a, b) => (a.time < b.time ? 1 : -1)), missed: trading ? best.filter((c) => c.step === 'Missed') : [],
-      watch: trading && m >= OPEN + 15 ? [] : this.toWatch(), record: this.desk.record('today'), proof: this.plan ?? TODAY_PROOF,
+      watch: trading && m >= OPEN + 15 ? [] : this.toWatch(), record: this.desk.record('today'), proof: this.plan ?? TODAY_PROOF, /** Types that passed, and whether anything is shown for practice only. */ good: good.length, practice: practice && PRACTICE.some((k) => this.planOf(k) === 'loses'),
     };
   }
   /** Finishes the record of earlier suggestions, also of days on which the site was closed too early. */
@@ -479,13 +480,13 @@ export class Scanner {
   async checkTake(id: string, kind: string, expiry?: string) { const { x, u } = this.signal(id), { o } = await this.order(x, u, kind, expiry); return this.judge(o, [this.book.past(u, o.under), this.hold(x)]); }
   /** A suggestion of the Today page: bought or sold as shares, with the two exits it was tested with, and only while its entry range holds. */
   private idea(id: string) {
-    if (!this.mayShow) throw new UserError('Add your token in Settings first.'); const { x, u } = this.signal(id); if (this.planOf(u.kind) === 'loses' || x.st.isIndex) throw new UserError('That suggestion is no longer listed.');
+    if (!this.mayShow) throw new UserError('Add your token in Settings first.'); const { x, u } = this.signal(id); if ((this.planOf(u.kind) === 'loses' && !PRACTICE.includes(u.kind)) || x.st.isIndex) throw new UserError('That suggestion is no longer listed.');
     const { x1, x2 } = exitsOf(u); return { x, u: { ...u, target: x2 }, x1, late: (px: number) => { const step = stepOf(u, outcome(u, x.s!, this.rules), px, this.feed.now, null, false); return step === 'Enter now' ? null : step === 'Wait' ? 'The price is outside the entry range now. Wait for it.' : 'It is too late for this one. Do not chase it.'; } };
   }
-  async checkIdea(id: string) { const { x, u, late } = this.idea(id), { o } = await this.order(x, u, 'STOCK'); return this.judge(o, [this.book.past(u, o.under), this.hold(x), late(o.under)]); }
+  async checkIdea(id: string) { const { x, u, x1, late } = this.idea(id), { o } = await this.order(x, u, 'STOCK'); return this.judge({ ...o, x1, lost: this.planOf(u.kind) === 'loses' }, [this.book.past(u, o.under), this.hold(x), late(o.under)]); }
   async takeIdea(id: string) {
     if (!this.open) throw new UserError('The market is closed for new intraday trades.'); const { x, u, x1, late } = this.idea(id), { o, meta } = await this.order(x, u, 'STOCK');
-    const err = this.book.past(u, o.under) ?? this.hold(x) ?? late(o.under) ?? this.book.put(o, { ...meta, x1 }, this.feed.now, this.rules); if (err) throw new UserError(err);
+    const err = this.book.past(u, o.under) ?? this.hold(x) ?? late(o.under) ?? this.book.put({ ...o, x1 }, { ...meta, x1 }, this.feed.now, this.rules); if (err) throw new UserError(err);
   }
   async take(id: string, kind: string, expiry?: string) { const { x, u } = this.signal(id); await this.enter(x, u, kind, expiry, true); }
   async checkOwn(symbol: string, kind: string, dir: 1 | -1, stop: number, target: number) { const { x, u } = await this.mine(symbol, dir, stop, target), { o } = await this.order(x, u, kind); return this.judge(o, [this.book.past(u, o.under)]); }

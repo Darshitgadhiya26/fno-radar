@@ -62,8 +62,8 @@ export function Swing() {
         size={
           c.entry ? null : c.lot ? (
             <p>
-              Selling first overnight is only possible with futures. One lot is {c.lot.size.toLocaleString('en-IN')} shares and can lose about{' '}
-              <b className="dn">{rupees(c.lot.loss)}</b> at the stop loss.
+              Selling first overnight is only possible with futures. One lot is {c.lot.size.toLocaleString('en-IN')} shares and can lose
+              about <b className="dn">{rupees(c.lot.loss)}</b> at the stop loss.
             </p>
           ) : !capital ? (
             <p>
@@ -79,8 +79,9 @@ export function Swing() {
         }
         more={
           <p className="soft sm">
-            Signal from {day(c.day)}. The stop loss is {c.risk.toFixed(1)}% away. Hold for at most {c.until} trading days. After exit price 1 move the
-            stop loss to your buying price. {c.since && `Entered on ${day(c.since)} by the rule.`} {RULES_TEXT[c.rule][c.dir > 0 ? 'buy' : 'sell']}
+            Signal from {day(c.day)}. The stop loss is {c.risk.toFixed(1)}% away. Hold for at most {c.until} trading days. After exit price
+            1 move the stop loss to your buying price. {c.since && `Entered on ${day(c.since)} by the rule.`}{' '}
+            {RULES_TEXT[c.rule][c.dir > 0 ? 'buy' : 'sell']}
           </p>
         }
       >
@@ -101,11 +102,12 @@ export function Swing() {
             : 'No new swing trade. Market conditions are not suitable'}
         </h2>
         <p>
-          {MARKET[v.market as keyof typeof MARKET]} Worked out from the closing prices of {day(v.day, true)}. For trades of a few days to six weeks.
+          {MARKET[v.market as keyof typeof MARKET]} Worked out from the closing prices of {day(v.day, true)}. For trades of a few days to
+          six weeks.
         </p>
         <p className="soft sm">
-          For paper trading. No swing rule is proven yet. {dropped} of {dropped + shown.length} well-known rules lost money in the test and are left out
-          here. That includes nearly all rules for selling first.
+          For paper trading. No swing rule is proven yet. {dropped} of {dropped + shown.length} well-known rules lost money in the test and
+          are left out here. That includes nearly all rules for selling first.
         </p>
       </div>
       {v.buys.length > 0 && (
@@ -146,7 +148,9 @@ export function Swing() {
       {v.running.length > 0 && (
         <section className="group">
           <h3>Running, too late to enter</h3>
-          <p className="soft sm">If you hold one of these, use its stop loss and exit prices. Selling at them is the SELL call for a share you own.</p>
+          <p className="soft sm">
+            If you hold one of these, use its stop loss and exit prices. Selling at them is the SELL call for a share you own.
+          </p>
           <div className="cards">{v.running.map(card)}</div>
         </section>
       )}
@@ -176,7 +180,15 @@ export function Swing() {
                     <td>
                       {price(c.entry ?? c.lo)}, {day(c.since ?? c.day)}
                     </td>
-                    <td>{c.step === 'Stop' ? 'Stop loss' : c.step === 'Entry' ? 'Closed after exit 1' : c.step === 'Time' ? 'Time was over' : 'Exit price 2'}</td>
+                    <td>
+                      {c.step === 'Stop'
+                        ? 'Stop loss'
+                        : c.step === 'Entry'
+                          ? 'Closed after exit 1'
+                          : c.step === 'Time'
+                            ? 'Time was over'
+                            : 'Exit price 2'}
+                    </td>
                     <td className={cx((c.pct ?? 0) > 0 && 'up', (c.pct ?? 0) < 0 && 'dn')}>
                       <b>{signed(c.pct ?? 0, 1)}%</b>
                     </td>
@@ -189,7 +201,8 @@ export function Swing() {
       )}
       <CallLog book={v.record} />
       <p className="soft sm">
-        A rating counts how many of 8 checks point the same way. It is not the chance of profit. <a href="#/proof">See the test of every rule</a>.
+        A rating counts how many of 8 checks point the same way. It is not the chance of profit.{' '}
+        <a href="#/proof">See the test of every rule</a>.
       </p>
     </div>
   );

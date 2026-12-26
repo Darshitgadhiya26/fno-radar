@@ -138,7 +138,7 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v));
 /** 0 at `a`, 1 at `b`, straight in between. */
 const ramp = (v: number, a: number, b: number) => clamp((v - a) / (b - a));
 const pc = (v: number, d = 0) => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(d)}%`;
-const two = (v: number) => v.toFixed(2);
+const two = (v: number) => v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const BUY_FROM = 70;
 export const HOLD_FROM = 50;

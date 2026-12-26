@@ -15,6 +15,15 @@ export function exitsOf(u: Pick<Setup, 'entry' | 'stop' | 'target' | 'dir'>): Ex
   return { x1: u.entry + u.dir * risk, x2: Number.isFinite(u.target) ? u.target : u.entry + u.dir * 2 * risk };
 }
 
+/** NSE only takes prices in fixed steps, larger ones for dearer shares (circular NSE/CMTR/67133, since 15 April 2025). `up` rounds up, `-up` down. */
+export function onTick(v: number, up = 0) {
+  if (!Number.isFinite(v)) return v;
+  const step = v < 250 ? 0.01 : v <= 1000 ? 0.05 : v <= 5000 ? 0.1 : v <= 10000 ? 0.5 : v <= 20000 ? 1 : 5;
+  const n = v / step;
+  const k = up > 0 ? Math.ceil(n - 1e-6) : up < 0 ? Math.floor(n + 1e-6) : Math.round(n);
+  return Math.round(k * step * 100) / 100;
+}
+
 export type End = 'Open' | 'Stop' | 'Entry' | 'Exit 2' | 'Time';
 export interface Outcome {
   end: End;
@@ -94,7 +103,7 @@ export function factsOf(s: Series, m: Series, dir: number, sector: { name: strin
     {
       name: 'Price level',
       side: side((p[1] + p[2]) / 2),
-      text: `Price is ${c >= s.vwap[i] ? 'above' : 'below'} the day’s average (VWAP) ${s.vwap[i].toFixed(2)}`,
+      text: `Price is ${c >= s.vwap[i] ? 'above' : 'below'} the day’s average (VWAP) ${s.vwap[i].toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
     },
     { name: 'Momentum', side: side(p[3]), text: `RSI is ${s.rsi[i].toFixed(0)}` },
     {
@@ -165,6 +174,8 @@ export function provePlan(
   }
   return { ranAt: now, from: tools.day(days[0] ?? 0), split: tools.day(cut), to: tools.day(days.at(-1) ?? 0), stocks, kinds };
 }
+/** The two types that came closest to break-even. When no type passes, the person can still ask to see these, for practice. */
+export const PRACTICE: Kind[] = ['leaders', 'opening'];
 export const planVerdict = (p: PlanProof | null, k: Kind): 'works' | 'unproven' | 'loses' => {
   const v = p?.kinds[k];
   return !v ? 'loses' : v.low > 0 && v.last[0] >= 300 ? 'works' : v.last[2] > 0 ? 'unproven' : 'loses';

@@ -1,0 +1,88 @@
+/* Shared by Today, Swing and Long term. */
+@scope (.c-ideas) to (:scope .part > *) {
+  :scope {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  :scope .lead {
+    display: grid;
+    gap: 6px;
+  }
+  :scope .lead p {
+    max-width: 78ch;
+  }
+  :scope .two {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+  :scope .group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    align-content: start;
+  }
+  :scope .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+  :scope .two .cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  }
+  :scope .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  :scope .panel > .btn {
+    justify-self: start;
+  }
+  :scope .wrap {
+    overflow-x: auto;
+  }
+  :scope table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  :scope th,
+  :scope td {
+    text-align: left;
+    padding: 8px 12px 8px 0;
+    border-top: 1px solid var(--line);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  :scope thead th {
+    border: 0;
+    color: var(--soft);
+  }
+  :scope tbody th {
+    font-weight: 650;
+  }
+  :scope .panel ul:not(.rows) {
+    margin: 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 6px;
+  }
+  @media (max-width: 1000px) {
+    :scope .two {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+/* A headline inside a card, coloured by what it says. */
+.c-ideas .news {
+  border-left: 3px solid var(--line);
+  padding-left: 10px;
+}
+.c-ideas .news.good {
+  border-color: var(--long);
+}
+.c-ideas .news:is(.bad, .very-bad) {
+  border-color: var(--short);
+}

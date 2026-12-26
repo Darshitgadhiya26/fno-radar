@@ -202,8 +202,10 @@
 }
 [data-design='astryx'] .ax-page > .part > :is(.head, .lead, h2, .ax-hero, div):first-child {
   background: var(--plane);
-  margin-inline: calc(50% - 50vw);
-  padding: 26px calc(50vw - 50%) 24px;
+  /* As wide as the window without the side menu */
+  --half: calc((100vw - var(--side, 0px)) / 2);
+  margin-inline: calc(50% - var(--half));
+  padding: 26px calc(var(--half) - 50%) 24px;
 }
 [data-design='astryx'] .ax-page > .part > :first-child h2,
 [data-design='astryx'] .ax-page > .part > h2:first-child {
@@ -686,5 +688,110 @@
     left: auto;
     right: -40px;
     width: calc(100vw - 48px);
+  }
+}
+
+/* ---------- where the menu stands, chosen in Settings ---------- */
+.ax-side {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 71;
+  width: var(--side);
+  overflow-y: auto;
+  scrollbar-width: none;
+  background: var(--bg);
+  border-right: 1px solid var(--ink);
+}
+.ax-side h2 {
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  color: var(--soft);
+  padding: 14px 16px 4px;
+}
+.ax-side a,
+.ax-side button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 16px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 15px;
+}
+.ax-side a:hover {
+  background: var(--raise);
+}
+.ax-side :is([aria-current], .cur) {
+  background: var(--ink) !important;
+  color: var(--bg);
+  font-weight: 600;
+}
+.ax-side .ax-count {
+  margin-left: auto;
+  background: var(--soft);
+}
+.ax-side .few {
+  display: none;
+}
+.ax.m-side {
+  --side: 208px;
+  padding-left: var(--side);
+}
+.ax.m-side .ax-tabs,
+.ax.m-side .ax-dock,
+.ax.m-bottom .ax-tabs {
+  display: none;
+}
+.ax.m-side footer {
+  padding-bottom: 32px;
+}
+.ax.m-side .ax-toasts {
+  bottom: 16px;
+}
+.ax.m-bottom footer {
+  padding-bottom: 96px;
+}
+.ax.m-bottom .ax-toasts {
+  bottom: 76px;
+}
+.ax.m-bottom .ax-dock {
+  display: block;
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 70;
+  background: var(--bg);
+  border-top: 1px solid var(--ink);
+  padding: 6px max(0px, calc(50vw - 380px)) calc(6px + env(safe-area-inset-bottom));
+}
+@media (max-width: 760px) {
+  .ax.m-side {
+    --side: 66px;
+  }
+  .ax.m-side .ax-end .c-find {
+    width: 30vw;
+  }
+  .ax-side .all {
+    display: none;
+  }
+  .ax-side .few {
+    display: grid;
+    padding-top: calc(8px + env(safe-area-inset-top));
+  }
+  .ax-side .few > * {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 2px;
+    min-height: 64px;
+    font-size: 13px;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .ax.m-side .ax-toasts {
+    width: calc(100vw - 94px);
   }
 }

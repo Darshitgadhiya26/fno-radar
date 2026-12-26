@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { TodayCard, TodayView, clock, cx, day, price, rupees, signed, useApi } from '../api';
-import { Button, Notice } from '../design/kit';
+import { TodayCard, TodayView, clock, cx, day, keep, price, recall, rupees, signed, useApi } from '../api';
+import { Button } from '../design/kit';
+import { onTick } from '../engine/today';
 import { useCall } from '../hooks';
 import { Bells, CallLog, IdeaCard, IdeaProps, Locked, money } from '../parts/Idea';
 import { Ask, TradeCheck } from '../parts/Safety';
@@ -22,11 +23,20 @@ const STEP: Record<TodayCard['step'], IdeaProps['step']> = {
 /** What to buy and sell today, with an entry range, two exits and a stop loss. */
 export function Today() {
   const api = useApi();
-  const { value: v, load } = useCall<TodayView>('today', [], 2000);
+  const [practice, setPractice] = useState(() => recall('todayPractice', false));
+  const { value: v, load } = useCall<TodayView>('today', [practice], 2000);
   const [ask, setAsk] = useState<Ask | null>(null);
   if (!v) return <p className="soft">Loading…</p>;
   if (v.locked) return <Locked what="Today" />;
   const live = v.buys.length + v.sells.length;
+  /** Nothing passed the test, and the person has not asked to see it anyway. */
+  const off = !v.good && !v.practice;
+  const choose = (on: boolean) => {
+    keep('todayPractice', JSON.stringify(on));
+    setPractice(on);
+  };
+  const long = (d: string) => `${day(d)} ${d.slice(0, 4)}`;
+  const pct = (k: 'leaders' | 'opening') => `${signed(v.proof!.kinds[k]!.pct, 2)}%`;
   const card = (c: TodayCard) => (
     <IdeaCard
       key={c.id}
@@ -66,16 +76,14 @@ export function Today() {
       }
       more={
         <p className="soft sm">
-          The signal came at {clock(c.time)} at {price(c.entry)}. Enter within 15 minutes and only inside the entry range. After exit price 1 move
-          the stop loss to {price(c.entry)}. Close everything by 15:15. {c.dir < 0 && 'Sell here means: sell first and buy back the same day.'}
+          The signal came at {clock(c.time)} at {price(c.entry)}. Enter within 15 minutes and only inside the entry range. After exit price
+          1 move the stop loss to {price(onTick(c.entry))}. Close everything by 15:15.{' '}
+          {c.dir < 0 && 'Sell here means: sell first and buy back the same day.'}
         </p>
       }
     >
       {c.step === 'Enter now' && !c.taken && (
-        <Button
-          kind={c.dir > 0 ? 'buy' : 'sell'}
-          onClick={() => setAsk({ check: ['checkIdea', c.id], take: ['takeIdea', c.id] })}
-        >
+        <Button kind={c.dir > 0 ? 'buy' : 'sell'} onClick={() => setAsk({ check: ['checkIdea', c.id], take: ['takeIdea', c.id] })}>
           Paper {c.dir > 0 ? 'buy' : 'sell'}
         </Button>
       )}
@@ -95,23 +103,48 @@ export function Today() {
     <div className="part c-ideas">
       <div className="lead">
         <h2>
-          {live
-            ? `${v.buys.length} to buy, ${v.sells.length} to sell`
-            : v.open
-              ? 'No trade. Market conditions are not suitable'
-              : `Next suggestions on ${day(api.snap!.next, true)}`}
+          {off
+            ? 'No trade. No intraday signal has passed the test'
+            : live
+              ? `${v.buys.length} to buy, ${v.sells.length} to sell${v.practice ? ', for practice only' : ''}`
+              : v.open
+                ? 'No trade. Market conditions are not suitable'
+                : `Next signals on ${day(api.snap!.next, true)}`}
         </h2>
-        {v.why.map((w) => (
-          <p key={w}>{w}</p>
-        ))}
-        {!live && !v.open && <p className="soft">The first ones usually come between 9:35 and 10:20.</p>}
-        <p className="soft sm">
-          For paper trading. These signal types are not proven: they won about half of their trades, close to break-even after costs. No app can
-          know the right price in advance.
-        </p>
+        {off ? (
+          <>
+            <p>
+              Six signal types were tested on real prices from {long(v.proof!.from)} to {long(v.proof!.to)}, with two exit prices and a stop
+              loss. After costs, every one of them lost money on average. So the app does not suggest a trade.
+            </p>
+            <p>You can still see today’s signals with their prices, to learn with paper trades.</p>
+            <p>
+              <Button kind="main" onClick={() => choose(true)}>
+                Show them for practice
+              </Button>
+            </p>
+          </>
+        ) : (
+          <>
+            {v.why.map((w) => (
+              <p key={w}>{w}</p>
+            ))}
+            {!live && !v.open && <p className="soft">The first ones usually come between 9:35 and 10:20.</p>}
+            {v.practice ? (
+              <p>
+                <b>Do not use real money on these.</b> In the test both types lost a little: Morning leader {pct('leaders')} and Opening
+                breakout {pct('opening')} a trade, after costs.{' '}
+                <Button kind="link" onClick={() => choose(false)}>
+                  Hide them again
+                </Button>
+              </p>
+            ) : (
+              <p className="soft sm">For paper trading. No app can know the right price in advance.</p>
+            )}
+          </>
+        )}
       </div>
-      {!v.proof && <Notice>The plan with two exits is not tested yet, so nothing is shown.</Notice>}
-      {(live > 0 || v.open) && (
+      {!off && (live > 0 || v.open) && (
         <div className="two">
           {list('Buy', v.buys, 'Nothing to buy right now.')}
           {list('Sell, and buy back by 15:15', v.sells, 'Nothing to sell right now.')}
@@ -122,7 +155,7 @@ export function Today() {
         <section className="panel">
           <h3>Shares to watch next</h3>
           <p className="soft sm">
-            They moved a lot on heavy volume in the last session. This is not a call to buy or sell. Wait for a suggestion after 9:30.
+            They moved a lot on heavy volume in the last session. This is not a call to buy or sell. Wait for a signal after 9:30.
           </p>
           <div className="wrap">
             <table>
@@ -156,7 +189,7 @@ export function Today() {
       )}
       {over.length > 0 && (
         <section className="panel">
-          <h3>How the suggestions of {day(v.day)} ended</h3>
+          <h3>How the signals of {day(v.day)} ended</h3>
           <p>
             {over.filter((c) => c.pct > 0).length} of {over.length} made money. Average{' '}
             <b className={cx(sum > 0 && 'up', sum < 0 && 'dn')}>{signed(sum, 2)}%</b> after costs. Nothing is left out.
@@ -200,12 +233,14 @@ export function Today() {
       )}
       {v.missed.length > 0 && (
         <p className="soft">
-          Missed today: {v.missed.map((c) => `${c.dir > 0 ? 'buy' : 'sell'} ${c.symbol}`).join(', ')}. The time to enter is over. Do not chase them.
+          Missed today: {v.missed.map((c) => `${c.dir > 0 ? 'buy' : 'sell'} ${c.symbol}`).join(', ')}. The time to enter is over. Do not
+          chase them.
         </p>
       )}
       <CallLog book={v.record} />
       <p className="soft sm">
-        {v.capital ? `Sizes are worked out from your capital of ${rupees(v.capital)}. ` : ''}The app never sends a real order.{' '}
+        {v.capital ? `Sizes are worked out from your capital of ${rupees(v.capital)}. ` : ''}The app never sends a real order. A rating
+        counts how many of 8 checks point the same way. It is not the chance of profit.{' '}
         <a href="#/proof">See how every signal type was tested</a>.
       </p>
       <TradeCheck

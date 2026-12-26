@@ -71,6 +71,7 @@ export function Proof() {
               {v.own
                 ? '.'
                 : ', which played no part in choosing the rules, with one exception: Morning leader was picked from four versions after seeing them, so its result is a little flattering.'}
+              {KINDS.every((k) => v.kinds[k].all[2] < 0) && ' Over the whole period every type lost money.'}
             </p>
           </div>
           <section className="panel">

@@ -10,7 +10,7 @@ export interface IdeaProps {
   name: string;
   dir: number;
   /** The rule behind it. */
-  label: string;
+  label?: string;
   step: { text: string; tone: 'go' | 'wait' | 'good' | 'bad' | 'off' };
   lo: number;
   hi: number;
@@ -74,16 +74,19 @@ export function IdeaCard(p: IdeaProps) {
           <dd>{p.lo === p.hi ? price(p.lo) : `${price(p.lo)} to ${price(p.hi)}`}</dd>
         </div>
         <div>
-          <dt>Exit price 1, {buy ? 'sell' : 'buy back'} half</dt>
+          <dt>Exit price 1</dt>
           <dd className="up">{price(p.x1)}</dd>
+          <small>{buy ? 'sell half' : 'buy back half'}</small>
         </div>
         <div>
-          <dt>Exit price 2, {buy ? 'sell' : 'buy back'} the rest</dt>
+          <dt>Exit price 2</dt>
           <dd className="up">{price(p.x2)}</dd>
+          <small>{buy ? 'sell the rest' : 'buy back the rest'}</small>
         </div>
         <div>
           <dt>Stop loss</dt>
           <dd className="dn">{price(p.stop)}</dd>
+          <small>{Math.abs((p.stop / ((p.lo + p.hi) / 2) - 1) * 100).toFixed(1)}% away</small>
         </div>
       </dl>
       <Track p={p} />
@@ -91,14 +94,17 @@ export function IdeaCard(p: IdeaProps) {
         Now <b>{price(p.ltp)}</b>
         {p.pct !== undefined && p.pct !== null && <span className={cx(p.pct > 0 && 'up', p.pct < 0 && 'dn')}> {signed(p.pct, 1)}%</span>}
         <span className="rate">
-          Rating <b>{p.rating}</b>/100, {rateWord(p.rating, p.dir)}
+          {p.verdict === 'loses' ? 'Checks that fit' : 'Rating'} <b>{p.rating}</b>/100
+          {p.verdict !== 'loses' && `, ${rateWord(p.rating, p.dir)}`}
         </span>
       </p>
-      <p className="tested">
-        <span>{p.label}</span>
-        {p.verdict && <Verdict of={p.verdict}>{VERDICT[p.verdict]}</Verdict>}
-        {p.past && <small>{p.past}</small>}
-      </p>
+      {p.label && (
+        <p className="tested">
+          <span>{p.label}</span>
+          {p.verdict && <Verdict of={p.verdict}>{VERDICT[p.verdict]}</Verdict>}
+          {p.past && <small>{p.past}</small>}
+        </p>
+      )}
       {p.news}
       {p.size && <div className="size">{p.size}</div>}
       <div className="acts">
@@ -135,7 +141,14 @@ export function Outside({ symbol }: { symbol: string }) {
   const [on, setOn] = useState(false);
   const tv = symbol.replace(/[&-]/g, '_');
   const setup = {
-    interval: '1D', width: '100%', height: '100%', isTransparent: true, symbol: 'BSE:' + tv, showIntervalTabs: true, displayMode: 'single', colorTheme: api.theme,
+    interval: '1D',
+    width: '100%',
+    height: '100%',
+    isTransparent: true,
+    symbol: 'BSE:' + tv,
+    showIntervalTabs: true,
+    displayMode: 'single',
+    colorTheme: api.theme,
   };
   return (
     <section className="part c-outside">
@@ -195,13 +208,13 @@ export function Locked({ what }: { what: string }) {
     <div className="part c-locked">
       <h2>{what} is for you only</h2>
       <p>
-        This site can be opened by anyone who has the address. Buy and sell calls that the public can read may need a SEBI registration, so they
-        stay closed until the app knows it is you. Do one of these two:
+        This site can be opened by anyone who has the address. Buy and sell calls that the public can read may need a SEBI registration, so
+        they stay closed until the app knows it is you. Do one of these two:
       </p>
       <ol>
         <li>
-          <b>Add your free Upstox token in this browser.</b> It also brings company results, news and tick-by-tick prices. The Long term page
-          needs it in any case.
+          <b>Add your free Upstox token in this browser.</b> It also brings company results, news and tick-by-tick prices. The Long term
+          page needs it in any case.
           <span>
             <Button kind="main" href="#/settings">
               Open Settings
@@ -209,8 +222,8 @@ export function Locked({ what }: { what: string }) {
           </span>
         </li>
         <li>
-          <b>Or turn the Vercel login on again.</b> In Vercel open the project, then Settings, Deployment Protection, and switch on Require Log
-          In. The app notices it by itself.
+          <b>Or turn the Vercel login on again.</b> In Vercel open the project, then Settings, Deployment Protection, and switch on Require
+          Log In. The app notices it by itself.
         </li>
       </ol>
     </div>
@@ -221,7 +234,9 @@ export function Locked({ what }: { what: string }) {
 export function Bells({ symbol, at }: { symbol: string; at: number[] }) {
   const api = useApi();
   const [msg, setMsg] = useState('');
-  const mine = (api.snap?.alerts ?? []).filter((a) => a.symbol === symbol && !a.done && at.some((p) => Math.abs(a.price - p) < 0.01)).length;
+  const mine = (api.snap?.alerts ?? []).filter(
+    (a) => a.symbol === symbol && !a.done && at.some((p) => Math.abs(a.price - p) < 0.01),
+  ).length;
   async function set() {
     try {
       for (const p of at) await api.call('addAlert', symbol, p);
@@ -239,22 +254,29 @@ export function Bells({ symbol, at }: { symbol: string; at: number[] }) {
   );
 }
 
-const HOW: Record<string, string> = { Time: 'Time was over', Stop: 'Stop loss', Entry: 'Closed at the entry price after exit 1', 'Exit 2': 'Exit price 2' };
+const HOW: Record<string, string> = {
+  Time: 'Time was over',
+  Stop: 'Stop loss',
+  Entry: 'Closed at the entry price after exit 1',
+  'Exit 2': 'Exit price 2',
+};
 /** Every call that was shown, with its end. Nothing can be removed. */
 export function CallLog({ book, long }: { book: CallBook; long?: boolean }) {
   return (
     <section className="panel part c-calllog">
       <h3>Record of calls</h3>
       {!book.count ? (
-        <p className="soft">Every call that you see here is written down with its price, and later with its end. Bad calls stay in the list too.</p>
+        <p className="soft">
+          Every call that you see here is written down with its price, and later with its end. Bad calls stay in the list too.
+        </p>
       ) : (
         <>
           <p>
             {book.count} call{book.count === 1 ? '' : 's'}, {book.finished} finished.{' '}
             {book.finished > 0 && (
               <>
-                {book.won} made money. Average{' '}
-                <b className={cx(book.avg > 0 && 'up', book.avg < 0 && 'dn')}>{signed(book.avg, 2)}%</b> after costs
+                {book.won} made money. Average <b className={cx(book.avg > 0 && 'up', book.avg < 0 && 'dn')}>{signed(book.avg, 2)}%</b>{' '}
+                after costs
                 {long && <>, the Nifty in the same days {signed(book.nifty, 2)}%</>}.
               </>
             )}
@@ -287,7 +309,9 @@ export function CallLog({ book, long }: { book: CallBook; long?: boolean }) {
                         <span className="soft">Running</span>
                       ) : (
                         <>
-                          {c.end.pct !== null && <b className={cx(c.end.pct > 0 && 'up', c.end.pct < 0 && 'dn')}>{signed(c.end.pct, 1)}% </b>}
+                          {c.end.pct !== null && (
+                            <b className={cx(c.end.pct > 0 && 'up', c.end.pct < 0 && 'dn')}>{signed(c.end.pct, 1)}% </b>
+                          )}
                           <span className="soft">{HOW[c.end.how] ?? c.end.how}</span>
                         </>
                       )}
@@ -309,7 +333,8 @@ export function Reading({ v }: { v: { busy: boolean; done: number; total: number
     <div className="part c-reading" role="status">
       <h2>{v.error ? 'Daily prices did not load' : 'Reading daily prices'}</h2>
       <p className="soft">
-        {v.error ?? (v.total ? `${v.done} of ${v.total} shares. The first time takes a minute or two, later only the new day is read.` : 'Starting.')}
+        {v.error ??
+          (v.total ? `${v.done} of ${v.total} shares. The first time takes a minute or two, later only the new day is read.` : 'Starting.')}
       </p>
       {v.total > 0 && !v.error && (
         <i>

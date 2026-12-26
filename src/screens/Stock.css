@@ -33,6 +33,7 @@
   :scope .acts {
     margin-left: auto;
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
   :scope .hab {

@@ -129,7 +129,8 @@
   }
   :scope .b {
     display: flex;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 10px 16px;
     align-items: center;
   }
   @media (max-width: 860px) {
@@ -137,7 +138,7 @@
       grid-template-columns: 1fr;
     }
     :scope .row {
-      grid-template-columns: 1fr 58px 66px;
+      grid-template-columns: minmax(0, 1fr) 58px 66px;
       gap: 6px 10px;
     }
     :scope .row .scale {

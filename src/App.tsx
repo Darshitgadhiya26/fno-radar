@@ -8,6 +8,7 @@ import { Charts } from './screens/Charts';
 import { Costs } from './screens/Costs';
 import { Health } from './screens/Health';
 import { Learn } from './screens/Learn';
+import { Long } from './screens/Long';
 import { OiPage } from './screens/Oi';
 import { Options } from './screens/Options';
 import { Practice } from './screens/Practice';
@@ -19,10 +20,15 @@ import { Signals } from './screens/Signals';
 import { Stock } from './screens/Stock';
 import { Stocks } from './screens/Stocks';
 import { Strategy } from './screens/Strategy';
+import { Swing } from './screens/Swing';
+import { Today } from './screens/Today';
 import { Trades } from './screens/Trades';
 
 const SCREENS: Record<Page, ComponentType> = {
   market: MarketScreen,
+  today: Today,
+  swing: Swing,
+  long: Long,
   signals: Signals,
   stocks: Stocks,
   stock: Stock,

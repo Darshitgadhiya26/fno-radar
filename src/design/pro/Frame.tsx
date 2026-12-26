@@ -12,7 +12,7 @@ import './Frame.css';
 export function Frame({ children }: { children: ReactNode }) {
   const api = useApi();
   const s = api.snap;
-  const { here, strip, running, state, open, fresh } = useNav();
+  const { menu, first, rest, here, strip, running, state, open, fresh } = useNav();
   const [more, setMore] = useState(false);
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -21,7 +21,7 @@ export function Frame({ children }: { children: ReactNode }) {
     return () => removeEventListener('keydown', shut);
   }, []);
   return (
-    <div className="part c-root">
+    <div className={cx('part c-root', 'm-' + menu)}>
       <a
         className="skip"
         href="#main"
@@ -112,7 +112,7 @@ export function Frame({ children }: { children: ReactNode }) {
           <>
             <button className="veil" aria-label="Close the menu" onClick={() => setMore(false)} />
             <div className="sheet">
-              {TABS.slice(4).map((t) => (
+              {rest.map((t) => (
                 <a key={t.id} href={'#/' + t.id} aria-current={here === t.id ? 'page' : undefined} onClick={() => setMore(false)}>
                   <Ico n={t.id} s={24} />
                   {t.name}
@@ -130,13 +130,13 @@ export function Frame({ children }: { children: ReactNode }) {
             </div>
           </>
         )}
-        {TABS.slice(0, 4).map((t) => (
+        {first.map((t) => (
           <a key={t.id} href={'#/' + t.id} aria-current={here === t.id ? 'page' : undefined} onClick={() => setMore(false)}>
             <Ico n={t.id} s={22} />
             {t.name}
           </a>
         ))}
-        <button className={cx(TABS.slice(4).some((t) => t.id === here) && 'cur')} aria-expanded={more} onClick={() => setMore(!more)}>
+        <button className={cx(rest.some((t) => t.id === here) && 'cur')} aria-expanded={more} onClick={() => setMore(!more)}>
           <Ico n="more" s={22} />
           More
         </button>

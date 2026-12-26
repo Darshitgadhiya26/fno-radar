@@ -157,8 +157,14 @@ export function TradeCheck({ ask, onDone }: { ask: Ask | null; onDone: (opened: 
                   <dt>{money ? 'Closes at a loss of' : c.kind === 'STOCK' ? 'Stop' : 'Stop, price of the share or index'}</dt>
                   <dd>{c.stop === null ? 'None' : level(c.stop)}</dd>
                 </div>
+                {c.x1 !== null && (
+                  <div>
+                    <dt>Exit price 1, half of it</dt>
+                    <dd>{price(c.x1)}</dd>
+                  </div>
+                )}
                 <div>
-                  <dt>{money ? 'Closes at a profit of' : 'Target'}</dt>
+                  <dt>{money ? 'Closes at a profit of' : c.x1 !== null ? 'Exit price 2, the rest' : 'Target'}</dt>
                   <dd>{c.target === null ? (money ? 'None' : '15:15') : level(c.target)}</dd>
                 </div>
                 {c.gross > 0 && (

@@ -1,0 +1,57 @@
+@scope (.c-menupick) to (:scope .part > *) {
+  :scope {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  :scope .places {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  :scope .places button {
+    background: none;
+    border: 2px solid var(--line);
+    border-radius: var(--r);
+    padding: 12px;
+    text-align: left;
+    display: grid;
+    gap: 4px;
+    align-content: start;
+  }
+  :scope .places button:hover {
+    border-color: var(--soft);
+  }
+  :scope .places button.on {
+    border-color: var(--accent);
+  }
+  :scope svg {
+    width: 100%;
+    max-width: 180px;
+    height: auto;
+    justify-self: center;
+  }
+  :scope .four {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  @media (max-width: 560px) {
+    :scope .places {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    :scope .places button {
+      grid-template-columns: 96px minmax(0, 1fr);
+      column-gap: 14px;
+      align-content: center;
+    }
+    :scope svg {
+      grid-row: span 2;
+      align-self: center;
+    }
+    :scope .places b {
+      align-self: end;
+    }
+  }
+}
