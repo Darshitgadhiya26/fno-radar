@@ -20,6 +20,7 @@ TEST    = built, needs a check with real
           live prices or a real token
 WAITING = needs one step from you
 PENDING = not built yet
+PARTLY  = shares only, see the new list 132+
 
 Total 78: CRITICAL 24, HIGH 43,
 MEDIUM 9, OPTIONAL 2
@@ -241,20 +242,20 @@ O. SMART OPPORTUNITIES
      breakout, breakdown, pullback, trend,
      range. The 6 old types are not changed
      Builds on: 24, 98
-104. PENDING - CRITICAL - NEW - Show only
+104. DONE (142) - CRITICAL - NEW - Show only
      setups that passed the test (98), with
      fresh data (63) and inside your risk
      limit (69)
      Builds on: 63, 69, 98
-105. PENDING - CRITICAL - NEW - Show NO TRADE
+105. DONE (142) - CRITICAL - NEW - Show NO TRADE
      - MARKET CONDITIONS ARE NOT SUITABLE,
      with the reasons
      Builds on: 104
-106. PENDING - HIGH - NEW - Smart
+106. PARTLY (132) - HIGH - NEW - Smart
      Opportunities page: best bullish,
      bearish, share, futures and option idea
      Builds on: 104
-107. PENDING - HIGH - NEW - Full card: price
+107. PARTLY (133) - HIGH - NEW - Full card: price
      and time, direction, setup, score, entry
      zone, stop, 2 targets, risk/reward,
      quantity, charges, largest loss,

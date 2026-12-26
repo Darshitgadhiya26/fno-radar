@@ -7,7 +7,11 @@
   }
   :scope section {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
+  }
+  :scope ol a {
+    overflow-wrap: anywhere;
   }
   :scope ol {
     margin: 0;
@@ -21,6 +25,7 @@
   }
   :scope .f input {
     flex: 1 1 240px;
+    min-width: 0;
   }
   :scope .grid {
     display: grid;

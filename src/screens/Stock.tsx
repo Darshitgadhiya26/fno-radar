@@ -5,6 +5,7 @@ import { sharesFor } from '../engine/risk';
 import { NAMES } from '../engine/signals';
 import { useLoop } from '../hooks';
 import { Chart, Level, Study } from '../parts/Chart';
+import { Outside } from '../parts/Idea';
 import { Flash, Ico, STATE, VERDICT } from '../parts/Parts';
 import { Ask, Tag, TradeCheck } from '../parts/Safety';
 import './Stock.css';
@@ -603,6 +604,11 @@ export function Stock() {
                       {told}
                     </p>
                   )}
+                </section>
+              )}
+              {!d.isIndex && (
+                <section className="panel">
+                  <Outside key={d.row.symbol} symbol={d.row.symbol} />
                 </section>
               )}
             </>

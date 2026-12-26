@@ -1,0 +1,340 @@
+FNO RADAR V5 - TODAY, SWING, LONG TERM
+Requirements 132 to 212 - 26 Dec 2026
+
+YOUR WORDS
+1. Shares to buy and sell today, with a clear
+   entry price, exit price and stop loss.
+2. Swing trading: the same for a few days or
+   weeks.
+3. Long-term shares from news, results and
+   other checks, with BUY or SELL and prices.
+4. Ratings from other websites too.
+5. You choose in Settings where the menu
+   stands: bottom or side.
+6. Enterprise level, with the knowledge of a
+   finance master.
+
+CRITICAL = safety first
+HIGH = main work
+MEDIUM = useful
+
+DONE  = built and tested
+PART  = built, a piece is missing
+WAIT  = needs something from you
+LATER = not built yet
+RULE  = must stay true all the time
+
+Total 81: DONE 66, PART 5, WAIT 1, LATER 5,
+RULE 4
+
+WHAT THE TESTS SAID (most important)
+- INTRADAY, 80 shares, 2 Jul 2025 to 23 Dec
+  2026: all 6 signal types lost money after
+  costs. The best two lost 0.03% and 0.06% a
+  trade. So Today starts with NO TRADE. You
+  can switch the signals on for practice.
+- SWING, 216 shares, 2018 to 2026: 9 of 10
+  rules lost. Only Leader (buy the 5 strongest
+  shares, once a week) made +0.9% a trade, but
+  on 137 trades. That can still be luck, so it
+  says NOT PROVEN.
+- LONG TERM: the price rule alone did not beat
+  plain buying after April 2024. The company
+  score is new and has no record yet.
+
+S. TODAY TAB (buy and sell for one day)
+132. HIGH - DONE - New tab Today: shares to
+     BUY and shares to SELL today. SELL here
+     means: sell first, buy back before 15:15.
+     It replaces the planned page Smart
+     Opportunities (106)
+133. CRITICAL - DONE - Each card shows in
+     large type: BUY or SELL, share name,
+     entry price range, exit price 1 and 2,
+     stop loss. All prices are rounded to
+     steps that NSE accepts
+134. HIGH - DONE - Below it: how many shares
+     fit, the loss at the stop loss and the
+     profit after all charges, from your own
+     capital and risk limit
+135. HIGH - DONE - Reasons for the trade and
+     against it, side by side
+136. CRITICAL - DONE - Time limit of 15
+     minutes. After that, or when the price
+     has run away, it says MISSED, DO NOT
+     CHASE. No new signal after 14:45. All
+     trades end by 15:15
+137. HIGH - DONE - Live step on each card:
+     Enter now, Wait, Running, Exit 1, Exit 2,
+     Stop loss, Missed, Time over
+138. HIGH - DONE - Before the first signals:
+     list of shares to watch, with the highest
+     and lowest price of the last session
+139. HIGH - DONE - At most 5 BUY and 5 SELL,
+     best first
+140. HIGH - PART - Checks: short trend, VWAP,
+     RSI, volume, Nifty, sector, strength
+     against the Nifty, news. Still missing:
+     daily chart and the gap between buy and
+     sell price (spread)
+141. CRITICAL - DONE - Honest label from the
+     test on every card, with number of
+     trades, win % and average result
+142. CRITICAL - DONE - NO TRADE with the
+     reasons when nothing fits or nothing has
+     passed the test
+143. CRITICAL - DONE - Only fresh prices. With
+     an old price there is no Enter now
+144. HIGH - DONE - News of the day on the
+     card, with a warning about jumps. Needs
+     the token
+145. MEDIUM - DONE - One tap: paper trade with
+     two exits. One tap: alerts at both exits
+     and the stop loss
+146. HIGH - DONE - End of each day: every
+     signal with its real result, losses too,
+     and a running total
+
+T. LONG TERM TAB (1 to 3 years)
+147. HIGH - DONE - New tab Long term: every
+     share gets BUY, HOLD, AVOID or NO DATA.
+     Shares you own get HOLD or SELL
+148. CRITICAL - DONE - Every BUY shows the buy
+     range, stop loss, exit price 1 and 2, and
+     how each price was worked out
+149. HIGH - DONE - Company result: sales and
+     profit against the same quarter last year
+     and over 3 years, and profit margin
+150. HIGH - DONE - Company strength: ROE,
+     ROCE, debts, cash earned against profit
+     shown. Banks have their own rules
+151. HIGH - DONE - Cheap or costly: P/E, P/B,
+     EV/EBITDA against the sector
+152. MEDIUM - DONE - Who owns it: promoters,
+     foreign funds, Indian funds, and the
+     change in a year
+153. HIGH - DONE - News of 7 days with date
+     and link, marked good or bad by fixed
+     words. Fraud, unpaid loan, SEBI action or
+     an auditor leaving stops a BUY
+154. HIGH - DONE - Price trend: 50-day and
+     200-day average, distance from the year
+     high, strength against the Nifty
+155. MEDIUM - LATER - Market check: fewer BUY
+     calls in a weak market, buying of foreign
+     and Indian funds
+156. MEDIUM - DONE - Dividend, bonus and split
+     dates are shown. Prices before an
+     uncorrected split are not used
+157. HIGH - DONE - Score 0 to 100, every point
+     visible: result 30, strength 20, trend
+     20, value 15, news 10, owners 5. It shows
+     quality, not the chance of profit
+158. HIGH - DONE - Fixed rules: BUY from 70
+     points, above the 200-day average, no
+     very bad news. HOLD 50 to 69. AVOID below
+     50
+159. HIGH - DONE - SELL in this tab means:
+     sell it if you own it
+160. MEDIUM - DONE - Shares you own: type
+     share, quantity and price. The app says
+     HOLD or SELL and why. Kept in your
+     browser only
+161. HIGH - PART - Filter by call and sector,
+     search by name. Still missing: company
+     size and price
+162. HIGH - DONE - Company view: charts of
+     sales and profit, all points, owners,
+     news, dividends
+163. MEDIUM - PART - Message when an open call
+     ends. Still missing: message for a new
+     result
+164. MEDIUM - PART - At most 10% of capital in
+     one share and 1% of capital at risk,
+     delivery charges included. Still missing:
+     change these two numbers in Settings
+165. CRITICAL - DONE - Every call is written
+     down with date and price and compared
+     with the Nifty. Bad calls cannot be
+     removed
+166. HIGH - DONE - The price rule was tested
+     on 9 years. The company score cannot be
+     tested on the past, so the tab says so
+
+U. DATA AND SAFETY
+167. CRITICAL - WAIT - Results, news and
+     owners need your free Upstox token. I
+     could test this only with made-up data.
+     The first real check happens when you
+     save your token
+168. CRITICAL - DONE - The site is public now,
+     so the three tabs open only with your
+     token or with the Vercel login on
+169. HIGH - DONE - Start with about 216 large
+     F&O shares. NSE 500 later
+170. HIGH - DONE - Stay inside the Upstox
+     limit. Company data is read slowly in the
+     background, then only once a week. News
+     every 30 minutes
+171. HIGH - DONE - Missing data is never
+     guessed. It shows No data
+172. CRITICAL - RULE - No words like sure
+     profit. The app never sends a real order.
+     You decide
+173. HIGH - PART - Lessons for the three tabs
+     in Gujarati and English. The tabs
+     themselves are in English, like all other
+     pages
+174. HIGH - DONE - Both designs, dark and
+     light, phone and computer
+175. HIGH - DONE - Tests for prices, scores,
+     charges and rules. All old tests still
+     pass
+
+V. SWING TAB (few days to 6 weeks)
+176. HIGH - DONE - New tab Swing: shares to
+     buy or sell for a few days to six weeks,
+     with the same card as Today
+177. CRITICAL - DONE - Entry range for the
+     next day, stop loss, exit price 1 and 2,
+     longest holding time
+178. HIGH - DONE - Worked out from closing
+     prices, so you can decide calmly in the
+     evening
+179. CRITICAL - DONE - Five known rules,
+     written down before the test: Breakout,
+     Pullback, Dip in a trend, Leader,
+     Squeeze. Each for buying and for selling
+180. CRITICAL - DONE - A rule that lost in the
+     test is not shown. A rule that is not
+     proven carries that label
+181. HIGH - DONE - Selling first overnight is
+     only possible with futures. The card says
+     so, with the lot size and the loss on one
+     lot
+182. HIGH - DONE - Number of shares from your
+     risk limit, at most a quarter of your
+     capital in one trade, delivery charges
+     included
+183. HIGH - DONE - Running trades with their
+     stop loss, and trades that ended with
+     their result
+184. MEDIUM - LATER - Swing paper trade that
+     stays open overnight in the Journal
+
+W. RATINGS FROM OTHER WEBSITES
+185. HIGH - DONE - On every card, one tap
+     shows the rating of TradingView (from the
+     chart) and Trendlyne (from the company),
+     with their name on it
+186. CRITICAL - RULE - Only their free
+     official windows. The app does not copy
+     their numbers, because their terms do not
+     allow it
+187. HIGH - DONE - They stand beside the app
+     rating and are not mixed into it, so you
+     can see when they disagree
+188. CRITICAL - DONE - They run in a closed
+     frame and cannot see your token, capital
+     or trades
+189. MEDIUM - DONE - Links to Screener and NSE
+     for each share
+
+X. MENU
+190. HIGH - DONE - In Settings you choose
+     where the menu stands: Automatic, At the
+     bottom, On the left side. For phone and
+     computer
+191. HIGH - DONE - You choose the four pages
+     that are always in the menu. The rest is
+     under More. Nothing is removed
+192. MEDIUM - DONE - Both choices are
+     remembered in the browser and work in
+     both designs
+
+Y. PROFESSIONAL RULES (how a fund checks an
+idea)
+193. CRITICAL - DONE - Average result per
+     trade after costs decides, not the win %.
+     A rule can win 64% and still lose money,
+     as Dip in a trend did
+194. CRITICAL - DONE - The rules are fixed
+     before the test. The last 30% of the time
+     is kept back for the final check
+195. CRITICAL - DONE - No look into the
+     future: signals stay the same when later
+     prices are removed. A test proves it
+196. HIGH - DONE - Each swing rule must beat
+     buying without a reason with the same
+     exits
+197. HIGH - DONE - Pass mark: 300 trades, the
+     whole likely range above zero, better
+     than no reason in both periods, profit in
+     6 of 10 years
+198. HIGH - DONE - All costs are counted: STT,
+     stamp duty, exchange, GST, brokerage,
+     demat fee and a bad fill
+199. HIGH - DONE - The known weakness is
+     written on the page: shares that failed
+     and left the list are missing, so real
+     results are a little worse
+200. CRITICAL - DONE - Same small risk on
+     every trade. Daily loss limit, most
+     trades a day, lock button. Never bigger
+     to win a loss back
+201. MEDIUM - LATER - Warning when several
+     open trades are one bet, for example
+     three banks
+202. MEDIUM - LATER - Largest fall of your
+     account (drawdown) and result against the
+     Nifty in the Journal
+203. HIGH - RULE - No chance of profit in %
+     before 300 finished calls show that it is
+     right
+
+Z. ENTERPRISE QUALITY
+204. CRITICAL - DONE - Security rules in every
+     page: only our own program code may run,
+     only Upstox and the NSE share list may be
+     asked, no other site can put the app in a
+     frame
+205. CRITICAL - DONE - The token stays in your
+     browser, is never in the code, never in a
+     backup
+206. HIGH - DONE - Backup and bring back:
+     trades, limits, alerts, own shares and
+     all calls in one file
+207. HIGH - DONE - If one page breaks, all
+     others keep working. Data Health shows
+     what is late or missing
+208. HIGH - DONE - Every number behind a test
+     can be opened and checked, and you can
+     repeat each test yourself
+209. HIGH - DONE - Automatic tests run before
+     each change goes online
+210. MEDIUM - DONE - Works with keyboard and
+     screen reader. No page is wider than the
+     phone
+211. HIGH - RULE - Private use: no user
+     accounts, no selling of calls, no broker
+     orders
+212. MEDIUM - LATER - Copy of your data
+     between phone and computer by itself
+
+WHAT NO APP CAN DO
+- Nobody can know the correct price in
+  advance. Entry, exit and stop loss come from
+  fixed rules and can be wrong.
+- A nice design or a high rating does not make
+  a signal profitable. Only the test and your
+  own record count.
+- This is not investment advice, and I am not
+  a licensed adviser.
+
+WHAT YOU DO NEXT
+1. Open the tabs: save your free Upstox token
+   in Settings, or turn on Require Log In in
+   Vercel.
+2. Type your capital in Risk Manager.
+3. Paper trade 30 times before you think of
+   real money.
