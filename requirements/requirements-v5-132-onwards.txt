@@ -223,10 +223,11 @@ V. SWING TAB (few days to 6 weeks)
      stays open overnight in the Journal
 
 W. RATINGS FROM OTHER WEBSITES
-185. HIGH - DONE - On every card, one tap
-     shows the rating of TradingView (from the
-     chart) and Trendlyne (from the company),
-     with their name on it
+185. HIGH - DONE - On every card and on every
+     share page, one tap shows the rating of
+     TradingView (from the chart) and
+     Trendlyne (from the company), with their
+     name on it. Checked on the live site
 186. CRITICAL - RULE - Only their free
      official windows. The app does not copy
      their numbers, because their terms do not
