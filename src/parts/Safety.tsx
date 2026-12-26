@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Row, TradeCheck as Sums, clock, cx, errorText, price, rupees, useApi } from '../api';
+import { Row, TradeCheck as Judged, clock, cx, day, errorText, price, rupees, useApi } from '../api';
 import { Button } from '../design/kit';
 import './Safety.css';
 
@@ -18,6 +18,8 @@ export function Tag({ f, at, plain }: { f: Row['fresh']; at?: string | null; /**
   );
 }
 
+/** Swing trades also say on which day they end at the latest. */
+type Sums = Judged & { until?: string };
 /** What to ask the engine before a trade, and what to tell it when the person agrees. */
 export interface Ask {
   check: [name: string, ...args: unknown[]];
@@ -137,6 +139,12 @@ export function TradeCheck({ ask, onDone }: { ask: Ask | null; onDone: (opened: 
                 </div>
               )}
               <dl>
+                {c.until && (
+                  <div>
+                    <dt>Closes at the latest on</dt>
+                    <dd>{day(c.until, true)}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>Quantity</dt>
                   <dd>
@@ -159,12 +167,20 @@ export function TradeCheck({ ask, onDone }: { ask: Ask | null; onDone: (opened: 
                 </div>
                 {c.x1 !== null && (
                   <div>
-                    <dt>Exit price 1, half of it</dt>
+                    <dt>{c.kind === 'STOCK' ? 'Exit price 1, half of it' : 'Exit price 1, the stop moves to your entry'}</dt>
                     <dd>{price(c.x1)}</dd>
                   </div>
                 )}
                 <div>
-                  <dt>{money ? 'Closes at a profit of' : c.x1 !== null ? 'Exit price 2, the rest' : 'Target'}</dt>
+                  <dt>
+                    {money
+                      ? 'Closes at a profit of'
+                      : c.x1 !== null
+                        ? c.kind === 'STOCK'
+                          ? 'Exit price 2, the rest'
+                          : 'Exit price 2'
+                        : 'Target'}
+                  </dt>
                   <dd>{c.target === null ? (money ? 'None' : '15:15') : level(c.target)}</dd>
                 </div>
                 {c.gross > 0 && (

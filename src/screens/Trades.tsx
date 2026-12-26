@@ -4,7 +4,14 @@ import { Button, Notice, Words } from '../design/kit';
 import { useEvery } from '../hooks';
 import './Trades.css';
 
-const HOW: Record<string, string> = { Stop: 'Stop hit', Target: 'Target hit', Time: 'Closed at 15:15', Closed: 'You closed it' };
+const HOW: Record<string, string> = {
+  Stop: 'Stop hit',
+  Target: 'Target hit',
+  Time: 'Closed at 15:15',
+  Closed: 'You closed it',
+  Split: 'Ended before a split or bonus share',
+};
+const how = (t: Trade) => (t.swing && t.status === 'Time' ? 'Time was over' : HOW[t.status]);
 
 const W = 800,
   H = 220;
@@ -25,7 +32,9 @@ export function Trades() {
       ? t.legs.map((l) => `${l.dir > 0 ? 'bought' : 'sold'} ${l.strike} ${l.call ? 'CE' : 'PE'}`).join(', ')
       : `${t.kind === 'OPT' ? 'Bought' : t.dir > 0 ? 'Buy' : 'Sell'} ${t.qty.toLocaleString('en-IN')}`) +
     ' at ' +
-    clock(t.openedAt);
+    clock(t.openedAt) +
+    // A swing trade can be weeks old, so the day matters
+    (t.swing ? ` on ${day(t.openedAt)}` : '');
   const stats = useMemo(() => {
     const d = done,
       w = d.filter((t) => t.pnl > 0),
@@ -169,7 +178,7 @@ export function Trades() {
         t.charges,
         t.slip,
         t.pnl,
-        HOW[t.status],
+        how(t),
         t.note ?? '',
       ]),
     ];
@@ -242,6 +251,7 @@ export function Trades() {
                       <small>
                         {about(t)}
                         {t.half && `, half closed at ${price(t.half.px)}`}
+                        {t.until && `, stays open until ${day(t.until)} at the latest`}
                       </small>
                     </td>
                     <td>{t.legs ? '' : price(t.entry)}</td>
@@ -387,7 +397,7 @@ export function Trades() {
                   <p className="soft sm">
                     {day(t.openedAt)}, {about(t)}. {t.legs ? '' : price(t.entry) + ' to ' + price(t.ltp) + '. '}
                     {t.half && `Half closed at ${price(t.half.px)}. `}
-                    {HOW[t.status]}. Charges {rupees(t.charges)}, slippage {rupees(t.slip)}.
+                    {how(t)}. Charges {rupees(t.charges)}, slippage {rupees(t.slip)}.
                   </p>
                   {noting === t.id ? (
                     <div className="nt">

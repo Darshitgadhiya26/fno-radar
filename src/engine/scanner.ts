@@ -11,7 +11,8 @@ import { KINDS, Kind, NAMES, Series, Setup, find, leaders, parts, reasons, score
 import { load, save } from './store';
 import { TradeBook, TradeLeg, stockQty } from './trades';
 import { bill, slippage } from './charges';
-import { Desk } from './desk';
+import { Desk, RULE_NAME } from './desk';
+import { PLAN } from './swing';
 import { PlanProof, Step, exitsOf, factsOf, outcome, planVerdict, provePlan, ratingOf, stepOf, NEAR, PRACTICE, onTick } from './today';
 import { TODAY_PROOF } from './today-proof';
 
@@ -24,6 +25,7 @@ const EXTRA: [string, string, string][] = [['SENSEX', 'Sensex', 'BSE_INDEX|SENSE
 
 const recent = (a: number[]) => { const n = Date.now(); while (a.length && n - a[0] >= 30 * MIN) a.shift(); return a.length; };
 const each = <T>(f: (k: Kind) => T) => Object.fromEntries(KINDS.map((k) => [k, f(k)])) as Record<Kind, T>;
+const dateText = (day: number, more: Intl.DateTimeFormatOptions = {}) => new Date(day * DAY).toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC', ...more });
 
 export class Scanner {
   rules: Rules = DEFAULTS; feed = new Feed(''); hidden = false; events: { title: string; text: string; symbol: string }[] = [];
@@ -56,12 +58,13 @@ export class Scanner {
     this.all.filter((s) => s.isIndex).forEach(add); for (const [symbol, name, key] of EXTRA) add({ symbol, name, key, futKey: null, lot: 1, isIndex: true, expiries: [] });
     this.watch.forEach((w) => add(by.get(w))); this.book.open.forEach((t) => add(by.get(t.symbol))); this.all.filter((s) => s.futKey).forEach(add); LIQUID.forEach((w) => add(by.get(w)));
     this.text = 'Reading the Nifty'; const n = this.slots.get('NIFTY')!; await this.refresh(n, 0); if (!n.s) throw new UserError('Nifty prices did not load. Check your internet and reload the page.');
-    this.phase = 'ready'; this.text = ''; ready(); if (this.book.open.length) void this.book.catchUp({ now, history: (k, a, b) => this.feed.history(k, a, b, 0), today: (k) => this.feed.today(k, 0) });
+    this.phase = 'ready'; this.text = ''; ready(); if (this.book.open.length) void this.catchUp();
     let alive = true; const same = () => alive && !this.paused && dayOf(this.feed.now) === this.day;
     const worker = async () => { while (same()) { const j = this.next(); if (j) { j.busy = true; const f = !!j.st.futKey || j.st.isIndex; if (!f || !j.hist) for (let i = j.hist ? 1 : 0; i < 2; i++) (f ? this.spentLoad : this.spentOther).push(Date.now()); try { await this.refresh(j, 1); this.warning = null; } catch (e) { j.bad++; j.at = this.feed.now; if (e instanceof UserError) this.warning = e.message; else console.error(e); } j.busy = false; } else await sleep(250); } };
     this.useToken(); void save('lists2', null); try { await Promise.all([...Array.from({ length: 10 }, worker), this.clock(same), this.bulk(same)]); } finally { alive = false; this.stopStream?.(); this.stopStream = null; this.ticks = false; }
   }
 
+  private catchUp() { return this.book.catchUp({ now: this.feed.now, history: (k, a, b) => this.feed.history(k, a, b, 0), today: (k) => this.feed.today(k, 0) }); }
   get marketDay() { const w = new Date(this.feed.now).getUTCDay(); return w > 0 && w < 6 && !this.closed[isoDay(dayOf(this.feed.now))]; }
   /** When trading starts next, or when it ends if it is running. */
   private get nextOpen() { const now = this.feed.now; if (this.open) return iso(dayOf(now) * DAY + CLOSE * MIN); for (let d = dayOf(now) + (minuteOf(now) >= OPEN ? 1 : 0); ; d++) { const w = new Date(d * DAY).getUTCDay(); if (w > 0 && w < 6 && !this.closed[isoDay(d)]) return iso(d * DAY + OPEN * MIN); } }
@@ -182,7 +185,7 @@ export class Scanner {
   private async clock(same: () => boolean) {
     let k = 0;
     while (same()) {
-      const now = this.feed.now; this.book.tick((key) => this.priceOf(key), now);
+      const now = this.feed.now; this.book.tick((key) => this.priceOf(key), now, this.open); if (this.open && k % 60 === 59) this.book.keep(); if (this.book.waiting && k % 30 === 29) void this.catchUp();
       for (const a of this.alerts) { const x = this.slots.get(a.symbol); if (a.done || !x?.ltp || !this.open || now - x.ltpAt > 10 * MIN) continue; if (a.above ? x.ltp >= a.price : x.ltp <= a.price) { a.done = iso(now); void save('alerts', this.alerts); this.events.push({ title: `${a.symbol} is ${a.above ? 'above' : 'below'} ${a.price}`, text: `Price now ${x.ltp.toFixed(2)}`, symbol: a.symbol }); } }
       // Spare requests go to the prices that matter most: indices, running signals and the watchlist
       if (this.open && !this.ticks && !this.hidden && k % 3 === 0 && recent(this.spentPeek) < Math.max(20, ((Date.now() - this.started) / (30 * MIN)) * 150) && recent(this.spentPeek) < 150) {
@@ -428,7 +431,21 @@ export class Scanner {
       .map(({ x, r }) => { const s = x.s!, i = s.n - 1; return { symbol: r.symbol, name: r.name, chg: r.chg, vol: r.vol, ltp: r.ltp, high: r2(s.dhi[i]), low: r2(s.dlo[i]), near: r.rng >= 80 ? 'high' : r.rng <= 20 ? 'low' : 'middle' }; });
   }
   private guard<T>(f: () => T): T | { locked: true } { return this.mayShow ? f() : { locked: true }; }
-  swingView() { return this.guard(() => ({ locked: false as const, ...this.desk.swing() })); }
+  swingView(practice = false) { return this.guard(() => ({ locked: false as const, ...this.desk.swing(practice, this.book.list.filter((t) => t.swing).map((t) => ({ ...t, pnl: this.book.pnl(t) }))) })); }
+  /** A call of the Swing page turned into an order: shares for a buy, one lot of futures for a sale, because only futures can be sold first and kept overnight. */
+  private async swingOrder(id: string) {
+    if (!this.mayShow) throw new UserError('Add your token in Settings first.'); const c = this.desk.pick(id); if (!c) throw new UserError('That call is no longer listed.');
+    const { x, lost } = c, st = c.st, s = this.rules, now = this.feed.now, under = await this.dealPrice(st.key, st.symbol), lo = onTick(x.lo, 1), hi = onTick(x.hi, -1), stop = onTick(x.stop), x1 = onTick(x.x1);
+    let until = dayOf(now); for (let i = 1; i < PLAN[x.rule].days; i++) until = this.nextDay(until);
+    const base = { symbol: st.symbol, dir: x.dir, isIndex: false, under, stop, target: onTick(x.x2), x1, lost, overnight: true }, meta = { id, underKey: st.key, setup: `Swing, ${RULE_NAME[x.rule].toLowerCase()}`, x1 };
+    const why = [this.book.list.some((t) => t.setupId === id) ? 'You already took this call.' : null, dayOf(now) !== this.nextDay(x.day) ? `This call is for ${dateText(this.nextDay(x.day), { weekday: 'short', day: 'numeric' })}.` : under < lo || under > hi ? (x.dir * (under - (x.dir > 0 ? hi : lo)) > 0 ? 'The price has run away from the entry range. Do not chase it.' : 'The price is outside the entry range now. Wait for it.') : null, x.dir * (under - stop) <= 0 ? 'The price is already past the stop loss.' : null];
+    if (x.dir > 0) return { why, until, o: { ...base, kind: 'STOCK' as const, label: `${st.symbol} shares`, lot: 1, qty: this.desk.fits(under, stop, this.book.standing(now, s).used), entry: under } as Order, meta: { ...meta, key: st.key, until } };
+    // The contract must live as long as the trade may. When none does, the trade ends with the contract
+    const ends = (d?: string) => dayOf(Date.parse((d ?? isoDay(until)) + 'T00:00:00Z')), next = ends(st.futEnds) < until && st.futNext, key = next ? st.futNext! : st.futKey!, day = next ? st.futNextEnds : st.futEnds, lot = lotOf(st, day); until = Math.min(until, ends(day));
+    return { why, until, o: { ...base, kind: 'FUT' as const, label: `${st.symbol} futures${day ? ' of ' + dateText(ends(day)) : ''}, 1 lot`, lot, qty: lot, entry: await this.dealPrice(key, `The ${st.symbol} future`) } as Order, meta: { ...meta, key, until } };
+  }
+  async checkSwing(id: string) { const { o, why, until } = await this.swingOrder(id); return { ...this.judge(o, why), until: isoDay(until) }; }
+  async takeSwing(id: string) { if (!this.open) throw new UserError('The market is closed.'); const { o, why, meta } = await this.swingOrder(id), err = why.find((w) => w) ?? this.book.put(o, meta, this.feed.now, this.rules); if (err) throw new UserError(err); }
   longView() { return this.guard(() => ({ locked: false as const, ...this.desk.long() })); }
   share(symbol: string) { return this.guard(() => ({ locked: false as const, ...this.desk.share(symbol) })); }
 
@@ -468,7 +485,7 @@ export class Scanner {
   }
   /** What the person sees before a trade opens. Reasons that come from the moment go first. */
   private judge(o: Order, first: (string | null)[] = []): Check & { at: string } {
-    const c = this.book.check(o, this.feed.now, this.rules), m = minuteOf(this.feed.now), shut = !this.open || (o.kind !== 'MULTI' && m >= SQUARE_OFF) ? 'The market is closed for new trades. These sums use the last price.' : null;
+    const c = this.book.check(o, this.feed.now, this.rules), m = minuteOf(this.feed.now), shut = !this.open || (o.kind !== 'MULTI' && !o.overnight && m >= SQUARE_OFF) ? 'The market is closed for new trades. These sums use the last price.' : null;
     return { ...c, blocks: [shut, ...first, ...c.blocks].filter((b): b is string => !!b), at: iso(this.feed.now) };
   }
   private signal(id: string) { const x = [...this.slots.values()].find((s) => this.signals(s).some((u) => u.id === id)), u = x && this.signals(x).find((v) => v.id === id); if (!x || !u) throw new UserError('That signal is no longer listed.'); return { x, u }; }

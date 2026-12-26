@@ -26,6 +26,8 @@ export const PLAN: Record<Rule, Plan> = {
   squeeze: { stop: 2, x1: 2, x2: 5, days: 20 },
   hold: { stop: 6, x1: 8, x2: 16, days: 250 },
 };
+/** In the test this rule came closest to break-even, buying and selling. The person can ask to see it, to practise with paper trades. */
+export const SWING_PRACTICE: Rule[] = ['dip'];
 /** Round trip in percent of the value: taxes, charges and slippage. A sale that lasts overnight is only possible with futures. */
 export const COST = { buy: 0.4, sell: 0.15 };
 /** How far from the last close the next open may be, in ATR. Beyond that the price has run away. */
@@ -280,6 +282,12 @@ export function findSwing(symbol: string, s: Daily, m: Daily, ahead: Next, from 
   return out;
 }
 
+/** Rise of the past six months without the last week, measured in average daily moves. */
+const strength = (s: Daily, i: number) => (s.b.c[i - 5] / s.b.c[i - 131] - 1) / (s.atr[i] / s.b.c[i]);
+/** Shares in a clear trend, the strongest first. For a sale the weakest first. */
+const ranked = <T extends { s: Daily; i: number; v: number }>(all: T[], d: number) =>
+  all.filter(({ s, i }) => d * (s.b.c[i] - s.sma50[i]) > 0 && d * (s.sma50[i] - s.sma200[i]) > 0).sort((a, b) => d * (b.v - a.v));
+
 /** Leaders: on the last trading day of a week, the 5 strongest and 5 weakest stocks of the past six months, the last week left out. */
 export function leadersOf(list: { symbol: string; s: Daily }[], m: Daily, ahead: Next, from = 0): Swing[] {
   const by = new Map<number, { symbol: string; s: Daily; i: number; v: number }[]>();
@@ -287,8 +295,7 @@ export function leadersOf(list: { symbol: string; s: Daily }[], m: Daily, ahead:
     for (let i = WARM; i < s.n; i++) {
       const day = dayOf(s.b.t[i]);
       if (day < from || week(nextOf(s, i, ahead)) === week(day)) continue;
-      const v = (s.b.c[i - 5] / s.b.c[i - 131] - 1) / (s.atr[i] / s.b.c[i]);
-      by.set(day, [...(by.get(day) ?? []), { symbol, s, i, v }]);
+      by.set(day, [...(by.get(day) ?? []), { symbol, s, i, v: strength(s, i) }]);
     }
   const out: Swing[] = [];
   const busy = new Map<string, number>();
@@ -297,10 +304,7 @@ export function leadersOf(list: { symbol: string; s: Daily }[], m: Daily, ahead:
     if (all.length < 50 || j < 200) continue;
     for (const d of [1, -1] as const) {
       if (d * (m.b.c[j] - m.sma200[j]) <= 0) continue;
-      const fit = all
-        .filter(({ s, i }) => d * (s.b.c[i] - s.sma50[i]) > 0 && d * (s.sma50[i] - s.sma200[i]) > 0)
-        .sort((a, b) => d * (b.v - a.v));
-      for (const { symbol, s, i } of fit.slice(0, 5)) {
+      for (const { symbol, s, i } of ranked(all, d).slice(0, 5)) {
         const k = symbol + d;
         if (day < (busy.get(k) ?? 0)) continue;
         const x = follow(plan(symbol, s, i, 'leader', d), s, i);
@@ -308,6 +312,36 @@ export function leadersOf(list: { symbol: string; s: Daily }[], m: Daily, ahead:
         if (x.status === 'Open') busy.set(k, Infinity);
         else if (x.exitDay) busy.set(k, x.exitDay);
       }
+    }
+  }
+  return out;
+}
+
+export interface Coming {
+  symbol: string;
+  rule: Rule;
+  dir: 1 | -1;
+  /** Place among the strongest shares, or the 3-day RSI of a dip. */
+  at: number;
+}
+/** Shares that are close to a signal, but have none yet. A signal can still fail to come. */
+export function comingUp(list: { symbol: string; s: Daily }[], m: Daily, day: number): Coming[] {
+  const j = m.indexOf(day);
+  const all = list.flatMap(({ symbol, s }) => {
+    const i = s.n - 1;
+    return i >= WARM && dayOf(s.b.t[i]) === day && s.atr[i] > 0 ? [{ symbol, s, i, v: strength(s, i) }] : [];
+  });
+  if (j < 200) return [];
+  const out: Coming[] = [];
+  for (const d of [1, -1] as const) {
+    if (all.length >= 50 && d * (m.b.c[j] - m.sma200[j]) > 0)
+      ranked(all, d)
+        .slice(0, 10)
+        .forEach((x, k) => out.push({ symbol: x.symbol, rule: 'leader', dir: d, at: k + 1 }));
+    for (const { symbol, s, i } of all) {
+      const r = d > 0 ? s.rsi3[i] : 100 - s.rsi3[i];
+      const trend = d * (s.b.c[i] - s.sma200[i]) > 0 && d * (s.sma50[i] - s.sma200[i]) > 0;
+      if (trend && r >= 15 && r < 30) out.push({ symbol, rule: 'dip', dir: d, at: Math.round(r) });
     }
   }
   return out;

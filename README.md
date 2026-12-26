@@ -16,14 +16,14 @@ Where the menu stands (automatic, bottom, left side) and which four pages come f
 ## What the tests say
 
 - Intraday, 80 shares, 2 July 2025 to 23 December 2026: every signal type lost money after costs. The Today page therefore starts with "No trade" and shows signals for practice only when asked.
-- Swing, 216 shares, 2018 to 2026: in the years kept back for the final check (from April 2024) 9 of 10 rules lost. "Leader, buy" made a small profit on 137 trades, which is not proof.
+- Swing, 216 shares, 2018 to 2026: in the years kept back for the final check (from April 2024) 9 of 10 rules lost. "Leader, buy" made a small profit on 137 trades, which is not proof. The page shows only that rule. On request it also shows "Dip in a trend", which lost 0.09% a trade, for practice.
 - Long term: company results, strength, trend, value, news and owners give points. They cannot be tested on the past, because the price source gives no old news and no dates of old results.
 
 The numbers are in `src/engine/today-proof.ts` and `src/engine/swing-proof.ts`. They are copied from the test in the app. Do not tune a rule after seeing them.
 
 ## Run
 
-The site is on Vercel: https://indian-fno-radar.vercel.app. Its login was turned off on 25 December 2026, so anyone with the address can open it. Every push to `fno-radar-v5` updates it.
+The site is on Vercel: https://indian-fno-radar.vercel.app. Require Log In is on for all deployments (Vercel Authentication, since 26 December 2026), so only the owner can open it. Every push to `fno-radar-v5` updates it.
 `vercel.json` serves the ready-made `docs/` folder, so nothing is built there. It also holds the security rules: which code may run and which addresses may be asked. A test compares them with `index.html`.
 
 The pages Today, Swing and Long term open only when an Upstox token is saved in that browser, or when the site is behind the Vercel login. Calls that the public can read may need a SEBI registration.
@@ -58,7 +58,7 @@ The pages Today, Swing and Long term open only when an Upstox token is saved in 
   - `company.ts`: points for a company, buy range, exits and stop loss. `news.ts`: marks headlines by fixed words
   - `desk.ts`: daily prices, company data and the record of every call
   - `insight.ts`: market breadth, sector rotation and stock habits
-  - `trades.ts`: paper trades and strategies. `put` is the only way to open one
+  - `trades.ts`: paper trades and strategies. `put` is the only way to open one. Swing trades (`swing`) stay open overnight with delivery charges and the full price tied up. After a break `catchUp` reads the missed 5-minute candles before a new price may decide anything
   - `risk.ts`: what a trade can lose, and whether it may be opened
   - `health.ts`: how old a price is and which candles are missing
   - `proof.ts`: the test result shown under Track record

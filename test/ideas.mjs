@@ -267,7 +267,7 @@ check(
   t1.status === 'Target' && near(sum.gross, 50 * 4 + 50 * 8.5) && near(sum.charges, fee),
   `₹${sum.gross} before, ₹${sum.pnl} after costs`,
 );
-const chk = E.check(order, RULES1, {
+const free0 = {
   pnl: 0,
   trades: 0,
   open: 0,
@@ -278,7 +278,8 @@ const chk = E.check(order, RULES1, {
   lost: 0,
   locked: null,
   same: false,
-});
+};
+const chk = E.check(order, RULES1, free0);
 check(
   'Check before a trade: the gain is that of both exits',
   chk.x1 === 104 && chk.reward < 600 && chk.reward > 600 - 2 * 40,
@@ -303,6 +304,186 @@ const old = {
   status: 'Target',
 };
 check('Trades saved by an older version count as before', near(E.result(old).gross, 40));
+
+// ---------- Swing paper trades: they stay open overnight
+const on = (d, h, m2) => (D0 + d) * E.DAY + (h * 60 + m2) * E.MIN;
+const long1 = { ...order, qty: 10, stop: 94, target: 112, x1: 106, overnight: true };
+const meta1 = { key: 'k', underKey: 'k', setup: 'Swing, leader', x1: 106, until: D0 + 9 };
+const swingBook = (o = long1, m2 = meta1) => {
+  const b = new E.TradeBook();
+  const no = b.put(o, m2, at(10, 20), RULES1);
+  return { b, t: b.list[0], no };
+};
+const s1 = swingBook();
+s1.b.tick(() => 101, at(15, 20));
+s1.b.tick(() => 101, on(1, 9, 20));
+check('Swing paper trade: it stays open after 15:15 and on the next day', s1.no === null && s1.t.status === 'Open' && s1.t.ltp === 101);
+check(
+  'Swing paper trade: it ties up the full price, an intraday trade a fifth',
+  near(s1.t.margin, 1000) &&
+    near(s1.b.standing(on(1, 10, 0), RULES1).used, 1000) &&
+    near(E.check({ ...long1, overnight: false }, RULES1, free0).margin, 200),
+);
+s1.b.tick(() => 88, on(2, 9, 0), false);
+const quiet = s1.t.status === 'Open' && s1.t.ltp === 101;
+s1.b.tick(() => 88, on(2, 9, 15));
+const g1 = E.result(s1.t);
+check(
+  'Swing paper trade: closed hours change nothing, and a gap below the stop fills at the real price',
+  quiet && s1.t.status === 'Stop' && s1.t.ltp === 88 && near(g1.gross, -120) && near(g1.charges, E.deliveryBill(1000, 880)),
+  `₹${g1.pnl} instead of a planned loss of ₹${s1.t.risk}`,
+);
+check(
+  'Swing paper trade: a loss from an earlier day counts on the day it ends',
+  near(s1.b.standing(on(2, 11, 0), RULES1).pnl, g1.pnl) && s1.b.standing(on(2, 11, 0), RULES1).trades === 0,
+);
+const s2 = swingBook();
+s2.b.tick(() => 106.4, on(3, 11, 0));
+const half2 = s2.t.half?.qty === 5 && s2.t.half.px === 106 && s2.t.stop === 100 && s2.t.risk === 0;
+s2.b.tick(() => 112.6, on(7, 13, 0));
+const g2 = E.result(s2.t);
+check(
+  'Swing paper trade: half at exit 1 days later, the rest at exit 2, with delivery charges',
+  half2 &&
+    s2.t.status === 'Target' &&
+    near(g2.gross, 5 * 6 + 5 * 12.6) &&
+    near(g2.charges, E.deliveryBill(500, 530) + E.deliveryBill(500, 563)),
+  `₹${g2.gross} before, ₹${g2.pnl} after costs`,
+);
+const s3 = swingBook();
+s3.b.tick(() => 103, on(9, 15, 14));
+const still = s3.t.status === 'Open';
+s3.b.tick(() => 103, on(9, 15, 15));
+check('Swing paper trade: on its last day it closes at 15:15', still && s3.t.status === 'Time' && near(s3.t.ltp, 103));
+const s4 = swingBook();
+s4.b.tick(() => 101, on(1, 10, 0));
+s4.b.tick(() => 50.4, on(2, 9, 15));
+check('Swing paper trade: a split is not taken for a loss', s4.t.status === 'Split' && s4.t.ltp === 101 && E.result(s4.t).gross === 10);
+// A future: its own price differs from the share, one lot cannot be halved, and the stop goes to the share's price
+const short1 = { ...order, kind: 'FUT', dir: -1, lot: 100, qty: 100, entry: 100.8, stop: 103, target: 94, x1: 97, overnight: true };
+const rich = { ...RULES1, capital: 1e7 };
+const fb = new E.TradeBook();
+fb.put(short1, { key: 'f', underKey: 'k', setup: 'Swing, dip in a trend', x1: 97, until: D0 + 7 }, at(10, 20), rich);
+fb.tick((k) => (k === 'k' ? 96.9 : 97.6), on(1, 10, 0));
+const f0 = { ...fb.list[0] };
+fb.tick((k) => (k === 'k' ? 100.1 : 100.9), on(2, 10, 0));
+check(
+  'Swing paper sale: one lot is never halved, and after exit 1 the stop is the price of the share, not of the future',
+  !f0.half && f0.status === 'Open' && f0.stop === 100 && fb.list[0].status === 'Stop' && near(E.result(fb.list[0]).gross, -10, 0.02),
+);
+const sums = E.check(long1, RULES1, free0);
+check(
+  'Swing check: the planned loss holds delivery charges, and it says that the price can jump overnight',
+  near(sums.loss, 60 + E.deliveryBill(1000, 940) + E.slippage('STOCK', 1000, 940), 0.02) && sums.warns.some((w) => w.includes('overnight')),
+  `₹${sums.loss}`,
+);
+const fitN = E.sharesFor(500, 25000, 20, 200, 12, true);
+const lossN = (q) => E.lossOf({ ...long1, qty: q, entry: 200, under: 200, stop: 188 }, 20);
+check(
+  'Swing size: the most shares whose loss stays inside the limit',
+  lossN(fitN) <= 500 && lossN(fitN + 1) > 500 && fitN * 200 <= 25000,
+  `${fitN} shares`,
+);
+check('Swing size: never more than the money that is there', E.sharesFor(50000, 25000, 20, 200, 12, true) === 125);
+
+// ---------- The page was closed for a while: missed candles are read again
+/** 5-minute candles of whole days. f(day, minute) gives [open, high, low, close]. */
+const past = (now, f) => {
+  const rows = (a, z) => {
+    const r = [];
+    for (let d = a; d <= z; d++)
+      for (let q = 555; q < 930; q += 5) if (d * E.DAY + q * E.MIN < now) r.push([d * E.DAY + q * E.MIN, ...f(d - D0, q), 1000, 0]);
+    return r;
+  };
+  return { now, history: async (k, a, z) => E.pack(rows(a, z)), today: async () => E.pack(rows(E.dayOf(now), E.dayOf(now))) };
+};
+const calm = [101, 101.5, 100.5, 101];
+const c1 = swingBook();
+await c1.b.catchUp(past(on(4, 11, 0), (d, q) => (d === 2 && q === 555 ? [91, 92, 90, 91.5] : d > 2 ? [106, 113, 105, 112] : calm)));
+check(
+  'After days away: the stop that was hit first counts, at the opening price of that day',
+  c1.t.status === 'Stop' && c1.t.ltp === 91 && c1.t.closed === on(2, 9, 20),
+  `closed at ${c1.t.ltp}`,
+);
+const c2 = swingBook();
+await c2.b.catchUp(
+  past(on(4, 11, 0), (d, q) => (d === 1 && q === 600 ? [105, 106.2, 104.8, 105.5] : d === 3 && q === 700 ? [101, 101, 99.8, 100.2] : calm)),
+);
+check('After days away: exit 1, then the stop at the entry price', c2.t.half?.px === 106 && c2.t.status === 'Stop' && c2.t.ltp === 100);
+const c0 = swingBook();
+await c0.b.catchUp(past(on(1, 19, 0), (d, q) => (d === 1 && q > 900 ? [102, 102.5, 101.5, 102.4] : calm)));
+check(
+  'After days away: a trade that still runs shows the newest price, also in the evening',
+  c0.t.status === 'Open' && c0.t.ltp === 102.4 && !c0.b.waiting,
+);
+const c3 = swingBook();
+await c3.b.catchUp(past(on(14, 11, 0), () => calm));
+check(
+  'After days away: a trade whose time is over closed on its last day',
+  c3.t.status === 'Time' && E.dayOf(c3.t.closed) === D0 + 9 && c3.t.ltp === 101,
+);
+const c4 = swingBook();
+await c4.b.catchUp(past(on(3, 11, 0), (d) => (d >= 2 ? calm.map((v) => v / 2) : calm)));
+check('After days away: a split is seen in the candles too', c4.t.status === 'Split' && E.result(c4.t).gross === 0);
+const c5 = swingBook();
+const slow = past(on(2, 11, 0), (d, q) => (d === 1 && q === 700 ? [95, 95, 93, 94] : calm));
+let go;
+const wait = new Promise((ok) => (go = ok));
+const run = c5.b.catchUp({ ...slow, history: async (...a) => (await wait, slow.history(...a)) });
+c5.b.tick(() => 107, on(2, 11, 0));
+const held = c5.t.status === 'Open' && !c5.t.half && c5.b.waiting;
+go();
+await run;
+check(
+  'After days away: the newest price decides nothing before the missed candles are read',
+  held && c5.t.status === 'Stop' && c5.t.ltp === 94 && !c5.b.waiting,
+);
+const c6 = swingBook();
+await c6.b.catchUp({
+  ...slow,
+  history: async () => {
+    throw new Error('offline');
+  },
+});
+const kept = c6.t.status === 'Open' && c6.b.waiting;
+await c6.b.catchUp(slow);
+check('After days away: without internet the trade waits and is settled later', kept && c6.t.status === 'Stop');
+// Fault found on 26 December 2026: a trade of the Today page was closed for a price from before its exit 1
+const day1 = new E.TradeBook();
+day1.put(order, { key: 'k', underKey: 'k', setup: 'x', x1: 104 }, at(10, 20), RULES1);
+day1.tick(() => 104.2, at(11, 0));
+await day1.catchUp(past(at(11, 30), (d, q) => (q < 655 ? [100, 100.5, 99, 100] : [103, 104.2, 101, 103])));
+check(
+  'Paper trade: opening the page again after exit 1 does not close it for an older price',
+  day1.list[0].status === 'Open' && day1.list[0].half?.qty === 50,
+);
+
+// ---------- Shares to watch on the Swing page
+const w0 = market(31, 80, 900);
+const ends = w0.nifty.b.t.length - 1;
+let agree = 0;
+let weeks = 0;
+for (let i = ends; i > ends - 120; i--) {
+  const d = E.dayOf(w0.nifty.b.t[i]);
+  if (new Date(d * E.DAY).getUTCDay() !== 5) continue;
+  const upTo = w0.list.map((q) => ({ symbol: q.symbol, s: new E.Daily(cut(q.s.b, i + 1)) }));
+  const n1 = new E.Daily(cut(w0.nifty.b, i + 1));
+  const top = E.comingUp(upTo, n1, d).filter((x) => x.rule === 'leader' && x.at <= 5);
+  const fresh = E.leadersOf(upTo, n1, ahead, d).filter((x) => x.day === d);
+  weeks++;
+  if (fresh.length === top.length && fresh.every((x) => top.some((y) => y.symbol === x.symbol && y.dir === x.dir))) agree++;
+}
+check(
+  'Shares to watch: the first five are those that the rule picks at the end of the week',
+  agree === weeks && weeks > 20,
+  `${agree} of ${weeks} weeks`,
+);
+const dips = E.comingUp(w0.list, w0.nifty, E.dayOf(w0.nifty.b.t[ends])).filter((x) => x.rule === 'dip');
+check(
+  'Shares to watch: a dip that is a signal already is not listed again',
+  dips.every((x) => x.at >= 15 && x.at <= 30),
+  `${dips.length} dips`,
+);
 
 // ---------- Delivery charges, by hand: buy 1,00,000 and sell 1,10,000
 const hand = 40 + 210 + 210000 * 0.0000307 + 0.21 + 15 + 20 + 0.18 * (40 + 210000 * 0.0000307 + 0.21 + 20);

@@ -1,13 +1,30 @@
-import { deliveryBill } from './charges';
 import { Company, HOLD_FROM, Plan, PriceSide, Verdict, judge, keep, readCompany } from './company';
-import { Bars, DAY, Rules, Stock, UserError, dayOf, iso, isoDay, join, lower, pool, slice, sleep } from './core';
+import { Bars, CLOSE, DAY, Rules, Stock, UserError, dayOf, iso, isoDay, join, lower, minuteOf, pool, slice, sleep } from './core';
 import { Feed, TokenError } from './feed';
 import { News, readNews } from './news';
+import { Order, gainOf, lossOf, sharesFor } from './risk';
 import { sectorOf } from './sectors';
 import { load, save } from './store';
-import { COST, Daily, PLAN, Rule, Side, Swing, SwingProof, findSwing, leadersOf, runSwing, toDaily, verdictOfRule } from './swing';
+import {
+  COST,
+  Daily,
+  PLAN,
+  RULES,
+  Rule,
+  SWING_PRACTICE,
+  Side,
+  Swing,
+  SwingProof,
+  comingUp,
+  findSwing,
+  leadersOf,
+  runSwing,
+  toDaily,
+  verdictOfRule,
+} from './swing';
 import { SWING_PROOF } from './swing-proof';
 import { Fact, onTick, ratingOf } from './today';
+import type { Trade } from './trades';
 
 /** What the desk needs from the scanner. */
 export interface Host {
@@ -57,6 +74,8 @@ interface Saved {
 const BACK = 960;
 const YEARS = 3640;
 const WEEK = 7 * DAY;
+/** Most of the capital that one swing trade may use, in percent. */
+const SWING_PART = 25;
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const weekOf = (day: number) => Math.floor((day + 3) / 7);
 /** Finance companies that do not lend: judged like any other company. */
@@ -209,20 +228,35 @@ export class Desk {
       if (c && !c.end && (x.exitDay || x.status === 'Skipped'))
         this.close(c, (x.exitDay ?? x.day) * DAY, x.status === 'Skipped' ? 'Not entered, the price had run away' : x.status, x.netPct);
     }
-    this.found = all.filter((x) => x.status === 'New' || x.status === 'Open' || (x.exitDay ?? 0) > this.day - 10);
-    for (const x of this.found)
-      if (x.status === 'New' && x.day === this.day && x.rule !== 'hold' && this.verdict(x.rule, x.dir) !== 'loses')
-        this.log({
-          id: 'swing:' + x.id,
-          tab: 'swing',
-          symbol: x.symbol,
-          dir: x.dir,
-          label: RULE_NAME[x.rule],
-          price: x.close,
-          stop: x.stop,
-          x1: x.x1,
-          x2: x.x2,
-        });
+    this.found = all.filter(
+      (x) =>
+        x.status === 'New' ||
+        x.status === 'Open' ||
+        (x.exitDay ?? 0) > this.day - 10 ||
+        (x.status === 'Skipped' && this.h.nextDay(x.day) === this.day),
+    );
+    for (const x of this.found) if (x.status === 'New' && x.day === this.day && this.listed(x, false)) this.logSwing(x);
+  }
+  /** May this call be shown? Rules that lost in the test only when the person asked to practise with them. */
+  private listed(x: Swing, practice: boolean) {
+    return (
+      x.rule !== 'hold' &&
+      this.days.has(x.symbol) &&
+      (this.verdict(x.rule, x.dir) !== 'loses' || (practice && SWING_PRACTICE.includes(x.rule)))
+    );
+  }
+  private logSwing(x: Swing) {
+    this.log({
+      id: 'swing:' + x.id,
+      tab: 'swing',
+      symbol: x.symbol,
+      dir: x.dir,
+      label: RULE_NAME[x.rule],
+      price: x.close,
+      stop: x.stop,
+      x1: x.x1,
+      x2: x.x2,
+    });
   }
 
   // ---------- The record of calls
@@ -326,19 +360,38 @@ export class Desk {
   }
 
   /** How many shares fit: the loss at the stop with all charges stays inside the limit, and the money used stays inside a part of the capital. */
-  private size(price: number, stop: number, x2: number, riskPct: number, partPct: number) {
+  private size(price: number, stop: number, x1: number, x2: number, riskPct: number, partPct: number) {
     const r = this.h.rules();
-    if (!r.capital) return { qty: 0, loss: 0, gain: 0, money: 0 };
-    const limit = (r.capital * riskPct) / 100;
-    const loss = (q: number) => q * (price - stop) + deliveryBill(q * price, q * stop, r.brokerage);
-    let qty = Math.floor(Math.min(limit / (price - stop), (r.capital * partPct) / 100 / price));
-    while (qty > 0 && loss(qty) > limit) qty = Math.min(qty - 1, Math.floor((qty * limit) / loss(qty)));
-    return {
-      qty: Math.max(0, qty),
-      loss: qty > 0 ? r2(loss(qty)) : 0,
-      gain: qty > 0 ? r2(qty * (x2 - price) - deliveryBill(qty * price, qty * x2, r.brokerage)) : 0,
-      money: qty > 0 ? r2(qty * price) : 0,
+    const qty = sharesFor((r.capital * riskPct) / 100, (r.capital * partPct) / 100, r.brokerage, price, price - stop, true);
+    if (!qty) return { qty: 0, loss: 0, gain: 0, money: 0 };
+    const o: Order = {
+      symbol: '',
+      label: '',
+      kind: 'STOCK',
+      dir: 1,
+      isIndex: false,
+      lot: 1,
+      qty,
+      entry: price,
+      under: price,
+      stop,
+      target: x2,
+      x1,
+      overnight: true,
     };
+    return { qty, loss: r2(lossOf(o, r.brokerage)), gain: r2(gainOf(o, r.brokerage)), money: r2(qty * price) };
+  }
+  /** The same size for a paper trade, with the price of this moment and the money that is still free. */
+  fits(price: number, stop: number, used: number) {
+    const r = this.h.rules();
+    const free = Math.min(r.capital - used, (r.capital * SWING_PART) / 100);
+    return sharesFor((r.capital * r.riskPct) / 100, free, r.brokerage, price, price - stop, true);
+  }
+  /** A new call that can be traded, or null when it is not on the page any more. */
+  pick(id: string) {
+    const x = this.found.find((q) => q.id === id && q.status === 'New' && q.day === this.day && this.listed(q, true));
+    const st = x && this.h.shares().find((s) => s.symbol === x.symbol);
+    return x && st ? { x, st, lost: this.verdict(x.rule, x.dir) === 'loses' } : null;
   }
 
   private headline(st: string): News | null {
@@ -346,7 +399,8 @@ export class Desk {
     return (share && this.news.get(share.key)?.find((n) => n.tone !== 'neutral')) ?? null;
   }
 
-  swing() {
+  /** `practice` also shows the rule that came closest to break-even. `trades` are the person's own swing paper trades. */
+  swing(practice = false, trades: (Trade & { pnl: number })[] = []) {
     void this.wake();
     const m = this.nifty;
     const now = this.h.now();
@@ -356,6 +410,9 @@ export class Desk {
     const next = this.h.nextDay(this.day);
     const i = m.n - 1;
     const c = m.b.c[i];
+    // After the session its calls are over, and new ones need the closing prices of every share
+    const over = dayOf(now) > next || (dayOf(now) === next && minuteOf(now) >= CLOSE);
+    const taken = new Set(trades.map((t) => t.setupId));
     const market = c > m.sma50[i] && m.sma50[i] > m.sma200[i] ? 'up' : c < m.sma50[i] && m.sma50[i] < m.sma200[i] ? 'down' : 'sideways';
     const card = (x: Swing) => {
       const s = this.days.get(x.symbol)!;
@@ -372,14 +429,16 @@ export class Desk {
           : x.exitDay
             ? x.status
             : !live
-              ? 'Next open'
+              ? over
+                ? 'Missed'
+                : 'Next open'
               : ltp >= x.lo && ltp <= x.hi
                 ? 'Enter now'
                 : x.dir * (ltp - (x.dir > 0 ? x.hi : x.lo)) > 0
                   ? 'Missed'
                   : 'Wait';
       const from = x.entry || x.close;
-      const fit = x.dir > 0 ? this.size(x.hi, x.stop, x.x2, this.h.rules().riskPct, 25) : null;
+      const fit = x.dir > 0 ? this.size(step === 'Enter now' ? ltp : x.hi, x.stop, x.x1, x.x2, this.h.rules().riskPct, SWING_PART) : null;
       return {
         id: x.id,
         symbol: x.symbol,
@@ -401,6 +460,7 @@ export class Desk {
         now: r2(x.dir * (ltp / from - 1) * 100),
         pct: x.netPct === null ? null : r2(x.netPct),
         step,
+        taken: taken.has(x.id),
         verdict: this.verdict(x.rule, x.dir),
         risk: r2((Math.abs(x.close - x.stop) / x.close) * 100),
         facts,
@@ -410,33 +470,95 @@ export class Desk {
         news: this.headline(x.symbol),
       };
     };
-    const shown = this.found.filter((x) => x.rule !== 'hold' && this.verdict(x.rule, x.dir) !== 'loses' && this.days.has(x.symbol));
-    const fresh = shown
-      .filter((x) => x.status === 'New' && x.day === this.day)
-      .map(card)
-      .sort((a, b) => b.rating - a.rating);
+    const shown = this.found.filter((x) => this.listed(x, practice));
+    const isNew = shown.filter((x) => x.status === 'New' && x.day === this.day);
+    const lost = (v: string) => (v === 'loses' ? 1 : 0);
+    const fresh = isNew.map(card).sort((a, b) => lost(a.verdict) - lost(b.verdict) || b.rating - a.rating);
     // The same share can fit two rules. It is shown once, with the better verdict first
     const once = fresh.filter((x, k) => fresh.findIndex((y) => y.symbol === x.symbol && y.dir === x.dir) === k);
+    const ten = (d: number) => once.filter((x) => x.dir === d).slice(0, 10);
+    const buys = ten(1);
+    const sells = ten(-1);
+    for (const x of isNew) if ([...buys, ...sells].some((y) => y.id === x.id)) this.logSwing(x);
+    const own = trades.filter((t) => t.status === 'Open').map((t) => this.holding(t, names.get(t.symbol)));
+    const seen = new Set([...once, ...own, ...shown.filter((x) => x.status === 'Open')].map((x) => x.symbol));
+    const ends = shown.filter((x) => x.exitDay);
     return {
       ...base,
       ready: true as const,
       day: isoDay(this.day),
       next: isoDay(next),
+      over,
       market,
       open: this.h.open(),
-      buys: once.filter((x) => x.dir > 0).slice(0, 10),
-      sells: once.filter((x) => x.dir < 0).slice(0, 10),
+      practice,
+      own,
+      watch: this.coming(practice, seen),
+      missed: shown.filter((x) => x.status === 'Skipped').map((x) => ({ symbol: x.symbol, dir: x.dir })),
+      result: {
+        n: ends.length,
+        won: ends.filter((x) => x.netPct! > 0).length,
+        avg: ends.length ? r2(ends.reduce((a, x) => a + x.netPct!, 0) / ends.length) : 0,
+      },
+      buys,
+      sells,
       running: shown
         .filter((x) => x.status === 'Open')
         .map(card)
         .sort((a, b) => (a.since! < b.since! ? 1 : -1))
         .slice(0, 40),
-      ended: shown
-        .filter((x) => x.exitDay)
+      ended: ends
         .map(card)
         .sort((a, b) => (a.day < b.day ? 1 : -1))
-        .slice(0, 12),
+        .slice(0, 30),
     };
+  }
+  /** One of the person's own swing paper trades, with the same facts as a call. */
+  private holding(t: Trade & { pnl: number }, st?: Stock) {
+    const s = this.days.get(t.symbol);
+    const facts = s ? this.facts(s, t.dir, t.symbol) : [];
+    const from = t.swing!.from;
+    const ltp = this.h.quote(t.symbol)?.ltp || t.swing!.last;
+    const rule = RULES.find((r) => t.setupId.startsWith(`${t.symbol}-${r}-`)) ?? 'leader';
+    return {
+      id: t.id,
+      symbol: t.symbol,
+      name: st?.name ?? t.symbol,
+      label: RULE_NAME[rule],
+      verdict: this.verdict(rule, t.dir),
+      dir: t.dir,
+      kind: t.kind,
+      qty: t.qty,
+      entry: r2(from),
+      stop: onTick(t.stop),
+      x1: onTick(t.x1!),
+      x2: onTick(t.target),
+      ltp: r2(ltp),
+      now: r2(t.dir * (ltp / from - 1) * 100),
+      pnl: t.pnl,
+      half: !!t.moved,
+      since: iso(t.opened),
+      until: isoDay(t.swing!.until),
+      facts,
+      rating: ratingOf(facts),
+      news: this.headline(t.symbol),
+    };
+  }
+  /** Shares that are near a signal of the rules on the page, without those that are on it already. */
+  private coming(practice: boolean, seen: Set<string>) {
+    const month = (s: Daily) => r2((s.b.c[s.n - 1] / s.b.c[Math.max(0, s.n - 22)] - 1) * 100);
+    const fit = comingUp(this.list, this.nifty!, this.day).filter(
+      (x) => !seen.has(x.symbol) && (this.verdict(x.rule, x.dir) !== 'loses' || (practice && SWING_PRACTICE.includes(x.rule))),
+    );
+    const near = (x: { rule: Rule; at: number }) => (x.rule === 'leader' ? x.at : x.at + 100);
+    return fit
+      .sort((a, b) => near(a) - near(b))
+      .filter((x, k, all) => all.findIndex((y) => y.symbol === x.symbol) === k)
+      .slice(0, 10)
+      .map((x) => {
+        const s = this.days.get(x.symbol)!;
+        return { ...x, close: r2(s.b.c[s.n - 1]), month: month(s) };
+      });
   }
   private progress() {
     return { busy: this.busy, done: this.done, total: this.total, error: this.error, token: !!this.h.feed.token };
@@ -654,7 +776,7 @@ export class Desk {
         });
       if (open) this.watch(open, st, v, p);
       const s = this.days.get(st.symbol)!;
-      const fit = v.plan ? this.size((v.plan.lo + v.plan.hi) / 2, v.plan.stop, v.plan.x2, 1, 10) : null;
+      const fit = v.plan ? this.size((v.plan.lo + v.plan.hi) / 2, v.plan.stop, v.plan.x1, v.plan.x2, 1, 10) : null;
       return [
         {
           symbol: st.symbol,

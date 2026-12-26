@@ -24,6 +24,8 @@ export interface IdeaProps {
   verdict?: 'works' | 'unproven' | 'loses';
   past?: string;
   facts: { text: string; side: number; name?: string }[];
+  /** One lot of futures cannot be halved: at exit 1 only the stop moves, and all of it ends at exit 2. */
+  whole?: boolean;
   /** How many shares fit, and what that can lose and make. */
   size?: ReactNode;
   news?: ReactNode;
@@ -76,12 +78,12 @@ export function IdeaCard(p: IdeaProps) {
         <div>
           <dt>Exit price 1</dt>
           <dd className="up">{price(p.x1)}</dd>
-          <small>{buy ? 'sell half' : 'buy back half'}</small>
+          <small>{p.whole ? 'move the stop loss' : buy ? 'sell half' : 'buy back half'}</small>
         </div>
         <div>
           <dt>Exit price 2</dt>
           <dd className="up">{price(p.x2)}</dd>
-          <small>{buy ? 'sell the rest' : 'buy back the rest'}</small>
+          <small>{p.whole ? 'buy back' : buy ? 'sell the rest' : 'buy back the rest'}</small>
         </div>
         <div>
           <dt>Stop loss</dt>
@@ -292,10 +294,10 @@ export function CallLog({ book, long }: { book: CallBook; long?: boolean }) {
               <thead>
                 <tr>
                   <th>Share</th>
+                  <th>Result</th>
                   <th>Call</th>
                   <th>When</th>
                   <th>Price</th>
-                  <th>Result</th>
                 </tr>
               </thead>
               <tbody>
@@ -304,11 +306,6 @@ export function CallLog({ book, long }: { book: CallBook; long?: boolean }) {
                     <th>
                       <a href={'#/stock/' + encodeURIComponent(c.symbol)}>{c.symbol}</a>
                     </th>
-                    <td className={c.dir > 0 ? 'up' : 'dn'}>{c.dir > 0 ? 'Buy' : 'Sell'}</td>
-                    <td>
-                      {day(c.at)}, {clock(c.at)}
-                    </td>
-                    <td>{price(c.price)}</td>
                     <td>
                       {!c.end ? (
                         <span className="soft">Running</span>
@@ -321,6 +318,11 @@ export function CallLog({ book, long }: { book: CallBook; long?: boolean }) {
                         </>
                       )}
                     </td>
+                    <td className={c.dir > 0 ? 'up' : 'dn'}>{c.dir > 0 ? 'Buy' : 'Sell'}</td>
+                    <td>
+                      {day(c.at)}, {clock(c.at)}
+                    </td>
+                    <td>{price(c.price)}</td>
                   </tr>
                 ))}
               </tbody>

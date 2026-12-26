@@ -199,10 +199,10 @@ export function Today() {
               <thead>
                 <tr>
                   <th>Share</th>
+                  <th>Result</th>
                   <th>Call</th>
                   <th>Entry</th>
                   <th>End</th>
-                  <th>Result</th>
                 </tr>
               </thead>
               <tbody>
@@ -211,6 +211,9 @@ export function Today() {
                     <th>
                       <a href={'#/stock/' + encodeURIComponent(c.symbol)}>{c.symbol}</a>
                     </th>
+                    <td className={cx(c.pct > 0 && 'up', c.pct < 0 && 'dn')}>
+                      <b>{signed(c.pct, 2)}%</b>
+                    </td>
                     <td>
                       <b className={c.dir > 0 ? 'up' : 'dn'}>{c.dir > 0 ? 'Buy' : 'Sell'}</b> {c.label}
                     </td>
@@ -220,9 +223,6 @@ export function Today() {
                     <td>
                       {STEP[c.step].text}
                       {c.endAt && c.step !== 'Time' ? ` at ${clock(c.endAt)}` : ''}
-                    </td>
-                    <td className={cx(c.pct > 0 && 'up', c.pct < 0 && 'dn')}>
-                      <b>{signed(c.pct, 2)}%</b>
                     </td>
                   </tr>
                 ))}

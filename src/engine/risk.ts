@@ -1,4 +1,4 @@
-import { Segment, bill, slippage } from './charges';
+import { Segment, bill, deliveryBill, slippage } from './charges';
 import { Rules } from './core';
 import { value } from './options';
 
@@ -30,6 +30,8 @@ export interface Order {
   usual?: number;
   /** The signal type behind it lost money in testing. */
   lost?: boolean;
+  /** A swing trade: kept for days, so shares are paid in full and cost delivery charges. */
+  overnight?: boolean;
 }
 /** What the book already holds. */
 export interface Standing {
@@ -62,8 +64,10 @@ export function bounds(legs: OptionLeg[]) {
 }
 
 interface Costs { brokerage: number; taxes: number; slip: number; total: number }
-function costs(kind: Segment, buy: number, sell: number, per: number): Costs {
-  const b = bill(kind, buy, sell, per), slip = slippage(kind, buy, sell);
+function costs(kind: Segment, buy: number, sell: number, per: number, overnight = false): Costs {
+  const slip = slippage(kind, buy, sell);
+  if (overnight && kind === 'STOCK') { const total = deliveryBill(buy, sell, per); return { brokerage: 2 * per, taxes: total - 2 * per, slip, total: total + slip }; }
+  const b = bill(kind, buy, sell, per);
   return { brokerage: b.brokerage, taxes: b.total - b.brokerage, slip, total: b.total + slip };
 }
 
@@ -81,14 +85,21 @@ function ends(o: Order, under: number, per: number) {
   }
   const bought = kind === 'OPT' || o.dir > 0;
   const [buy, sell] = bought ? [o.entry, exit] : [exit, o.entry];
-  return { gross: (sell - buy) * o.qty, cost: costs(kind, buy * o.qty, sell * o.qty, per) };
+  return { gross: (sell - buy) * o.qty, cost: costs(kind, buy * o.qty, sell * o.qty, per, o.overnight) };
 }
 
+/** Result in rupees after all charges when half goes at exit 1 and the rest at exit 2. One share or one lot cannot be halved, so it goes at exit 2. */
+export function gainOf(o: Order, per: number) {
+  const half = o.x1 && o.kind === 'STOCK' ? Math.floor(o.qty / 2) : 0, at = (qty: number, px: number) => { if (!qty) return 0; const y = ends({ ...o, qty }, px, per); return y.gross - y.cost.total; };
+  return at(half, o.x1 ?? 0) + at(o.qty - half, o.target);
+}
+/** What it loses when the stop is hit, with all charges. */
+export const lossOf = (o: Order, per: number) => { const x = ends(o, o.stop, per); return Math.max(0, -x.gross) + x.cost.total; };
 /** Most shares whose loss at the stop, with every charge, stays inside the limit and inside the money that is free. */
-export function sharesFor(limit: number, free: number, per: number, entry: number, risk: number) {
+export function sharesFor(limit: number, free: number, per: number, entry: number, risk: number, overnight = false) {
   if (!(limit > 0) || !(risk > 0) || !(entry > 0)) return 0;
-  const loss = (q: number) => q * risk + costs('STOCK', entry * q, (entry - risk) * q, per).total;
-  let q = Math.floor(Math.min(limit / risk, Math.max(0, free) / MARGIN.share / entry));
+  const loss = (q: number) => q * risk + costs('STOCK', entry * q, (entry - risk) * q, per, overnight).total;
+  let q = Math.floor(Math.min(limit / risk, Math.max(0, free) / (overnight ? 1 : MARGIN.share) / entry));
   for (let i = 0; i < 40 && q > 0 && loss(q) > limit; i++) q = Math.min(q - 1, Math.floor((q * limit) / loss(q)));
   return Math.max(0, q);
 }
@@ -158,11 +169,10 @@ export function check(o: Order, r: Rules, s: Standing): Check {
     margin = exact ? paid : worst !== null ? Math.max(worst, paid) : Math.max(sold(true), sold(false)) * o.under * (o.isIndex ? MARGIN.index : MARGIN.stock);
   } else {
     const x = ends(o, o.stop, per); cost = x.cost; gross = Math.max(0, -x.gross); loss = gross + cost.total;
-    const half = o.x1 ? Math.floor(o.qty / 2) : 0, at = (qty: number, px: number) => { const y = ends({ ...o, qty }, px, per); return qty ? y.gross - y.cost.total : 0; };
-    if (Number.isFinite(o.target)) reward = at(half, o.x1 ?? 0) + at(o.qty - half, o.target);
+    if (Number.isFinite(o.target)) reward = gainOf(o, per);
     const full = o.entry * o.qty;
     worst = o.kind === 'OPT' ? full + cost.total : null;
-    margin = o.kind === 'STOCK' ? full * MARGIN.share : o.kind === 'OPT' ? full : o.under * o.qty * (o.isIndex ? MARGIN.index : MARGIN.stock);
+    margin = o.kind === 'STOCK' ? full * (o.overnight ? 1 : MARGIN.share) : o.kind === 'OPT' ? full : o.under * o.qty * (o.isIndex ? MARGIN.index : MARGIN.stock);
     exact = o.kind !== 'FUT';
   }
   const lots = o.kind === 'STOCK' ? 0 : Math.max(1, Math.round(o.qty / o.lot)), rr = reward === null || !loss ? null : reward / loss;
@@ -170,7 +180,7 @@ export function check(o: Order, r: Rules, s: Standing): Check {
   const blocks = stops(r, s), warns: string[] = [];
   if (r.capital) {
     if (s.same) blocks.push(o.kind === 'MULTI' ? `You already have this strategy open on ${o.symbol}.` : `You already have an open ${o.dir > 0 ? 'buy' : 'sell'} trade in ${o.symbol}. A second one would double the same risk.`);
-    if (o.kind === 'STOCK' && o.qty < 1) blocks.push(free < o.entry * MARGIN.share ? 'Your open trades already use all your money.' : 'Your risk per trade is too small for even one share.');
+    if (o.kind === 'STOCK' && o.qty < 1) blocks.push(free < o.entry * (o.overnight ? 1 : MARGIN.share) ? 'Your open trades already use all your money.' : 'Your risk per trade is too small for even one share.');
     if (loss === null) blocks.push('This strategy can lose without a limit. Type an amount at “Close at a loss of” first.');
     else if (o.qty > 0) {
       if (loss > limit * 1.001) blocks.push(`This trade can lose about ${rs(loss)}. Your limit for one trade is ${rs(limit)}.${o.kind === 'STOCK' ? '' : ' One lot is the smallest size, so it is too big for your capital.'}`);
@@ -179,7 +189,8 @@ export function check(o: Order, r: Rules, s: Standing): Check {
     if (margin > free * 1.001 && o.qty > 0) (exact ? blocks : warns).push(`${exact ? 'It needs' : 'A broker would block about'} ${rs(margin)}, and you have ${rs(Math.max(0, free))} free.`);
   }
 
-  if (o.kind !== 'MULTI') {
+  if (o.overnight) warns.push('This trade stays open overnight. The price can open past your stop loss, and then you lose more than planned.');
+  if (o.kind !== 'MULTI' && !o.overnight) {
     const away = Math.abs(o.under - o.stop) / o.under, usual = o.usual ?? 0;
     if (usual > 0 ? away > usual : away > 0.03) warns.push(`The stop is far away: ${(away * 100).toFixed(1)}%.${usual > 0 ? ` ${o.symbol} usually moves ${(usual * 100).toFixed(1)}% in a whole day.` : ''}`);
     else if (away < 0.0025) warns.push('The stop is very close. Normal small moves can hit it.');
@@ -189,7 +200,7 @@ export function check(o: Order, r: Rules, s: Standing): Check {
   if (s.streak >= 1 && loss !== null && s.lastRisk > 0 && loss > s.lastRisk * 1.25) warns.push(`This trade risks more than the one you just lost (${rs(s.lastRisk)}). Keep the size the same or smaller.`);
   if (o.lost) warns.push('This signal type lost money in testing.');
   if ((o.kind === 'OPT' || o.kind === 'MULTI') && (o.days ?? 9) <= 1) warns.push('This option expires today or tomorrow. It can lose all its value very fast.');
-  if (o.kind === 'FUT' || (o.kind === 'MULTI' && worst === null)) warns.push('If the price jumps past your stop, the loss can be bigger than planned.');
+  if ((o.kind === 'FUT' && !o.overnight) || (o.kind === 'MULTI' && worst === null)) warns.push('If the price jumps past your stop, the loss can be bigger than planned.');
 
   return {
     label: o.label, kind: o.kind, dir: o.dir, qty: o.qty, lot: o.lot, lots, entry: round(o.entry), under: round(o.under), stop: o.stop > 0 ? round(o.stop) : null, target: Number.isFinite(o.target) && o.target > 0 ? round(o.target) : null, x1: o.x1 ? round(o.x1) : null,

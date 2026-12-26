@@ -33,7 +33,7 @@ export function join(a: Bars, b: Bars): Bars {
   const r = emptyBars(a.t.length + b.t.length); for (const k of COLS) { r[k].set(a[k]); r[k].set(b[k], a.t.length); } return r;
 }
 
-export interface Stock { symbol: string; name: string; key: string; futKey: string | null; /** Last day of that future, and next month's contract. */ futEnds?: string; futNext?: string; lot: number; /** Lot size of each expiry. It can change from one month to the next. */ lots?: Record<string, number>; isIndex: boolean; expiries: string[] }
+export interface Stock { symbol: string; name: string; key: string; futKey: string | null; /** Last day of that future, and next month's contract. */ futEnds?: string; futNext?: string; futNextEnds?: string; lot: number; /** Lot size of each expiry. It can change from one month to the next. */ lots?: Record<string, number>; isIndex: boolean; expiries: string[] }
 export const lotOf = (s: Stock, expiry?: string) => (expiry && s.lots?.[expiry]) || s.lot;
 export interface Quote { ltp: number; prev: number; oi: number }
 

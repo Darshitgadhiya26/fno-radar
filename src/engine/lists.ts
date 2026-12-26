@@ -20,7 +20,7 @@ export async function fetchLists(today: string): Promise<Lists> {
     const id = s.symbol + '|' + day; let m = chain.get(id); if (!m) { chain.set(id, (m = new Map())); s.expiries.push(day); }
     const k = +x[15], r = m.get(k) ?? [k, null, null]; r[x[16] === 'CE' ? 1 : 2] = key; m.set(k, r);
   }
-  for (const [symbol, f] of fut) out.get(symbol)!.futNext = f.sort((a, b) => a[0] - b[0])[1]?.[1];
+  for (const [symbol, f] of fut) { const s = out.get(symbol)!, next = f.sort((a, b) => a[0] - b[0])[1]; s.futNext = next?.[1]; if (next) s.futNextEnds = isoDay((next[0] + 19800) / 86400 | 0); }
   for (const s of out.values()) { s.expiries.sort(); for (const e of s.expiries.slice(0, 4)) contracts[s.symbol + '|' + e] = [...chain.get(s.symbol + '|' + e)!.values()].sort((a, b) => a[0] - b[0]); s.expiries = s.expiries.slice(0, 4); }
   const stocks = [...out.values()].filter((s) => !s.isIndex || s.futKey); if (stocks.length < 500) throw new Error('short list'); return { stocks, contracts };
 }

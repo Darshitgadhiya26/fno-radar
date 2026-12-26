@@ -1,5 +1,5 @@
 FNO RADAR V5 - TODAY, SWING, LONG TERM
-Requirements 132 to 212 - 26 Dec 2026
+Requirements 132 to 221 - 26 Dec 2026
 
 YOUR WORDS
 1. Shares to buy and sell today, with a clear
@@ -13,6 +13,8 @@ YOUR WORDS
    stands: bottom or side.
 6. Enterprise level, with the knowledge of a
    finance master.
+7. Swing gets the features of Today. The
+   Vercel login is on again.
 
 CRITICAL = safety first
 HIGH = main work
@@ -24,7 +26,7 @@ WAIT  = needs something from you
 LATER = not built yet
 RULE  = must stay true all the time
 
-Total 81: DONE 66, PART 5, WAIT 1, LATER 5,
+Total 90: DONE 76, PART 5, WAIT 1, LATER 4,
 RULE 4
 
 WHAT THE TESTS SAID (most important)
@@ -169,9 +171,12 @@ U. DATA AND SAFETY
      could test this only with made-up data.
      The first real check happens when you
      save your token
-168. CRITICAL - DONE - The site is public now,
-     so the three tabs open only with your
-     token or with the Vercel login on
+168. CRITICAL - DONE - The Vercel login is on
+     again since 26 Dec 2026, so only you can
+     open the site and the tabs Today and
+     Swing work without a token. If you turn
+     it off, the tabs lock again until your
+     token is saved
 169. HIGH - DONE - Start with about 216 large
      F&O shares. NSE 500 later
 170. HIGH - DONE - Stay inside the Upstox
@@ -221,8 +226,45 @@ V. SWING TAB (few days to 6 weeks)
 183. HIGH - DONE - Running trades with their
      stop loss, and trades that ended with
      their result
-184. MEDIUM - LATER - Swing paper trade that
-     stays open overnight in the Journal
+184. HIGH - DONE - Swing paper trade that
+     stays open overnight. It closes by itself
+     at an exit price, at the stop loss or on
+     its last day. Half is sold at exit price
+     1
+213. HIGH - DONE - Paper buy or sell button on
+     each card while it says Enter now, with
+     the same check as on Today: loss, gain,
+     charges, limits
+214. HIGH - DONE - Swing trades count delivery
+     charges and the full price of the shares.
+     For selling: one lot of futures that
+     lives long enough
+215. CRITICAL - DONE - A gap over night is
+     filled at the real opening price, so the
+     loss can be larger than planned. The
+     check says so before you open the trade
+216. HIGH - DONE - When the site was closed
+     for days, the missed prices are read
+     first. The stop loss that came first
+     counts. A split or bonus share is not
+     taken for a loss
+217. HIGH - DONE - Your own swing trades on
+     top of the tab, with the result in rupees
+     and the last day
+218. MEDIUM - DONE - Button Show more calls
+     for practice: adds the rule Dip in a
+     trend, marked Lost in testing
+219. MEDIUM - DONE - Shares to watch next:
+     shares that are close to a signal, and
+     why
+220. MEDIUM - DONE - How many of the trades
+     that ended made money, and their average.
+     Calls that could not be entered are named
+     too
+221. CRITICAL - DONE - Fault fixed: a paper
+     trade from Today that had reached exit
+     price 1 could be closed wrongly when the
+     page was opened again
 
 W. RATINGS FROM OTHER WEBSITES
 185. HIGH - DONE - On every card and on every
@@ -335,9 +377,9 @@ WHAT NO APP CAN DO
   a licensed adviser.
 
 WHAT YOU DO NEXT
-1. Open the tabs: save your free Upstox token
-   in Settings, or turn on Require Log In in
-   Vercel.
+1. Open the site and sign in to Vercel. For
+   Long term also save your free Upstox token
+   in Settings.
 2. Type your capital in Risk Manager.
 3. Paper trade 30 times before you think of
    real money.
