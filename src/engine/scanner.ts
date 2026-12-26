@@ -355,8 +355,8 @@ export class Scanner {
     return { ...P, plan: this.plan ?? TODAY_PROOF, own: !!this.own, testing: this.testing, error: this.testError, kinds: each((k) => { const v = P.kinds[k], mine = rec.filter((r) => r.kind === k); return { ...v, verdict: verdictOf(v), live: line(mine), liveRange: mine.length > 20 ? range(mine) : null }; }), liveDays: new Set(rec.map((r) => dayOf(r.time))).size };
   }
   /** Repeats the whole test in this browser, on prices it downloads itself. */
-  async testHere() {
-    if (this.testing) return; const n = this.slots.get('NIFTY'); if (!n?.s) throw new UserError('Prices are still loading.'); this.testing = 'Choosing stocks'; this.testError = null; const s = this.rules;
+  async testHere(long = false) {
+    if (this.testing) return; const n = this.slots.get('NIFTY'); if (!n?.s) throw new UserError('Prices are still loading.'); this.testing = 'Choosing stocks'; this.testError = null; const s = long ? { ...this.rules, testDays: 540, testStocks: 80 } : this.rules;
     try {
       const to = this.sessionDay - 1, from = to - s.testDays, picked = this.all.filter((x) => x.futKey && !x.isIndex).map((x) => ({ x, v: this.slots.get(x.symbol)?.s ? this.row(this.slots.get(x.symbol)!).turn : 0 })).sort((a, b) => b.v - a.v).slice(0, s.testStocks).map((p) => p.x), market = new Series(await this.feed.history(n.st.key, from, to, 0.5)), all: Setup[] = [], list: { symbol: string; s: Series }[] = []; let done = 0;
       await pool(picked, 4, async (st) => { const h = await this.feed.history(st.key, from, to, 0.5); if (h.t.length > 1000) { const x = new Series(h); list.push({ symbol: st.symbol, s: x }); all.push(...find(st.symbol, x, market, s)); } this.testing = `Testing past signals, ${++done} of ${picked.length} stocks${this.feed.gate.left < 160 ? '. Waiting for Upstox’s request limit, this can take up to 30 minutes' : ''}`; await sleep(0); });
@@ -477,6 +477,16 @@ export class Scanner {
     return { x, u: { id: 'own-' + Math.random().toString(36).slice(2, 10), symbol, kind: 'trend', time: this.feed.now, dir, score: 0, entry: x.ltp, stop, target, status: 'Open', exitTime: null, netR: null } as Setup };
   }
   async checkTake(id: string, kind: string, expiry?: string) { const { x, u } = this.signal(id), { o } = await this.order(x, u, kind, expiry); return this.judge(o, [this.book.past(u, o.under), this.hold(x)]); }
+  /** A suggestion of the Today page: bought or sold as shares, with the two exits it was tested with, and only while its entry range holds. */
+  private idea(id: string) {
+    if (!this.mayShow) throw new UserError('Add your token in Settings first.'); const { x, u } = this.signal(id); if (this.planOf(u.kind) === 'loses' || x.st.isIndex) throw new UserError('That suggestion is no longer listed.');
+    const { x1, x2 } = exitsOf(u); return { x, u: { ...u, target: x2 }, x1, late: (px: number) => { const step = stepOf(u, outcome(u, x.s!, this.rules), px, this.feed.now, null, false); return step === 'Enter now' ? null : step === 'Wait' ? 'The price is outside the entry range now. Wait for it.' : 'It is too late for this one. Do not chase it.'; } };
+  }
+  async checkIdea(id: string) { const { x, u, late } = this.idea(id), { o } = await this.order(x, u, 'STOCK'); return this.judge(o, [this.book.past(u, o.under), this.hold(x), late(o.under)]); }
+  async takeIdea(id: string) {
+    if (!this.open) throw new UserError('The market is closed for new intraday trades.'); const { x, u, x1, late } = this.idea(id), { o, meta } = await this.order(x, u, 'STOCK');
+    const err = this.book.past(u, o.under) ?? this.hold(x) ?? late(o.under) ?? this.book.put(o, { ...meta, x1 }, this.feed.now, this.rules); if (err) throw new UserError(err);
+  }
   async take(id: string, kind: string, expiry?: string) { const { x, u } = this.signal(id); await this.enter(x, u, kind, expiry, true); }
   async checkOwn(symbol: string, kind: string, dir: 1 | -1, stop: number, target: number) { const { x, u } = await this.mine(symbol, dir, stop, target), { o } = await this.order(x, u, kind); return this.judge(o, [this.book.past(u, o.under)]); }
   /** A paper trade on the person's own idea, in any stock. */

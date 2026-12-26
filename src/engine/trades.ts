@@ -14,10 +14,13 @@ export interface Trade {
   setup?: string; note?: string; legs?: TradeLeg[]; expiry?: number;
   /** Rupees it was planned to lose at most, and the money it ties up. Trades saved before version 5 have neither. */
   risk?: number; margin?: number;
+  /** Trades from the Today page: at the price x1 half is sold and the stop moves to the entry price. `half` holds how many shares went, and at what price. */
+  x1?: number; half?: { qty: number; px: number };
 }
 /** Stops new paper trades. `until` is the first day that trading may start again, or null until the person unlocks it. */
 export interface Lock { at: number; until: number | null }
-const sides = (t: Trade): [Segment, number, number][] => (t.legs ? t.legs.map((l) => ['OPT', (l.dir > 0 ? l.entry : l.ltp) * l.qty, (l.dir > 0 ? l.ltp : l.entry) * l.qty]) : t.kind === 'OPT' || t.dir > 0 ? [[t.kind as Segment, t.entry * t.qty, t.ltp * t.qty]] : [[t.kind as Segment, t.ltp * t.qty, t.entry * t.qty]]);
+/** What was bought and sold. A trade that sold half first counts as two round trips, which charges one order too many rather than one too few. */
+const sides = (t: Trade): [Segment, number, number][] => (t.half ? [[t.half.qty, t.half.px], [t.qty - t.half.qty, t.ltp]].map(([q, px]) => [t.kind as Segment, (t.dir > 0 ? t.entry : px) * q, (t.dir > 0 ? px : t.entry) * q]) : t.legs ? t.legs.map((l) => ['OPT', (l.dir > 0 ? l.entry : l.ltp) * l.qty, (l.dir > 0 ? l.ltp : l.entry) * l.qty]) : t.kind === 'OPT' || t.dir > 0 ? [[t.kind as Segment, t.entry * t.qty, t.ltp * t.qty]] : [[t.kind as Segment, t.ltp * t.qty, t.entry * t.qty]]);
 const cents = (v: number) => Math.round(v * 100) / 100;
 /** Profit before and after the real charges of a round trip. */
 export function result(t: Trade, perOrder = 20) { let gross = 0, charges = 0, slip = 0; for (const [seg, buy, sell] of sides(t)) { gross += sell - buy; charges += bill(seg, buy, sell, perOrder).total; slip += slippage(seg, buy, sell); } return { gross: cents(gross), charges: cents(charges), slip: cents(slip), pnl: cents(gross - charges - slip) }; }
@@ -26,6 +29,10 @@ export const stockQty = (s: Rules, entry: number, risk: number, used = 0) => sha
 const riskOf = (t: Trade) => t.risk ?? (t.legs ? (t.stop > 0 ? t.stop : Math.max(0, -(bounds(t.legs).worst ?? -1e9))) : t.kind === 'OPT' ? t.entry * t.qty : Math.abs(t.entry - t.stop) * t.qty);
 const marginOf = (t: Trade) => t.margin ?? (t.legs ? 0 : t.kind === 'OPT' ? t.entry * t.qty : t.entry * t.qty * MARGIN.share);
 const sameLegs = (a: { strike: number; call: boolean; dir: number }[], b: typeof a) => { const k = (l: typeof a) => l.map((x) => [x.strike, x.call, x.dir].join()).sort().join(';'); return k(a) === k(b); };
+
+/** Exit 1 of a trade with two exits. A single share cannot be halved, so then only the stop moves. */
+function bookHalf(t: Trade) { const qty = Math.floor(t.qty / 2); if (qty) t.half = { qty, px: t.x1! }; t.risk = 0; t.stop = t.entry; }
+const atHalf = (t: Trade, best: number) => !!t.x1 && t.stop !== t.entry && t.dir * (best - t.x1) >= 0;
 
 /** Paper trades only. There is no code in this site that can send an order to a broker. */
 export class TradeBook {
@@ -60,9 +67,9 @@ export class TradeBook {
     return check(o, s, { ...this.standing(now, s), same });
   }
   /** The only way into the book: every trade passes the check here, whatever screen it came from. Returns why not, or null when it is open. */
-  put(o: Order, m: { id?: string; key: string; underKey: string; setup: string; legs?: TradeLeg[]; expiry?: number }, now: number, s: Rules): string | null {
+  put(o: Order, m: { id?: string; key: string; underKey: string; setup: string; legs?: TradeLeg[]; expiry?: number; x1?: number }, now: number, s: Rules): string | null {
     if (!isOpen(now) || (o.kind !== 'MULTI' && minuteOf(now) >= SQUARE_OFF)) return 'The market is closed for new intraday trades.';
-    const c = this.check(o, now, s); if (c.blocks.length) return c.blocks[0]; if (!(o.entry > 0) && !m.legs) return 'There is no price right now.'; const i = id(), base = { id: i, setupId: m.id ?? i, symbol: o.symbol, label: o.label, key: m.key, underKey: m.underKey, dir: o.dir, qty: o.qty, stop: o.stop, target: o.target, opened: now, closed: null, status: 'Open' as const, setup: m.setup, risk: c.loss ?? 0, margin: c.margin };
+    const c = this.check(o, now, s); if (c.blocks.length) return c.blocks[0]; if (!(o.entry > 0) && !m.legs) return 'There is no price right now.'; const i = id(), base = { id: i, setupId: m.id ?? i, symbol: o.symbol, label: o.label, key: m.key, underKey: m.underKey, dir: o.dir, qty: o.qty, stop: o.stop, target: o.target, opened: now, closed: null, status: 'Open' as const, setup: m.setup, risk: c.loss ?? 0, margin: c.margin, ...(m.x1 ? { x1: m.x1 } : {}) };
     this.list.push(m.legs ? { ...base, kind: 'MULTI', entry: 0, ltp: 0, legs: m.legs, expiry: m.expiry } : { ...base, kind: o.kind, entry: o.entry, ltp: o.entry }); this.save(); return null;
   }
   /** Why a signal cannot be traded any more, or null. */
@@ -81,6 +88,7 @@ export class TradeBook {
         why = over ? 'Time' : t.stop > 0 && p <= -t.stop ? 'Stop' : t.target > 0 && p >= t.target ? 'Target' : null;
       } else {
         t.ltp = price(t.key) ?? t.ltp; const u = price(t.underKey);
+        if (u !== undefined && dayOf(now) === dayOf(t.opened) && minuteOf(now) < SQUARE_OFF && atHalf(t, u)) { bookHalf(t); changed = true; }
         why = dayOf(now) > dayOf(t.opened) || minuteOf(now) >= SQUARE_OFF ? 'Time' : u === undefined ? null : t.dir * (u - t.stop) <= 0 ? 'Stop' : t.dir * (u - t.target) >= 0 ? 'Target' : null;
       }
       if (why) { t.status = why; t.closed = now; changed = true; }
@@ -103,7 +111,7 @@ export class TradeBook {
         const day = dayOf(t.opened), b = await read(t.underKey, day); let why: Trade['status'] | null = null, at = 0;
         for (let i = 0; i < b.t.length && !why; i++) {
           at = b.t[i]; if (at < t.opened || at + BAR > now) continue; // the candle in which the trade opened is left out: it also holds earlier prices
-          if (minuteOf(at) >= SQUARE_OFF) why = 'Time'; else if (t.dir > 0 ? b.l[i] <= t.stop : b.h[i] >= t.stop) why = 'Stop'; else if (t.dir > 0 ? b.h[i] >= t.target : b.l[i] <= t.target) why = 'Target';
+          if (minuteOf(at) >= SQUARE_OFF) why = 'Time'; else if (t.dir > 0 ? b.l[i] <= t.stop : b.h[i] >= t.stop) why = 'Stop'; else { if (atHalf(t, t.dir > 0 ? b.h[i] : b.l[i])) bookHalf(t); if (t.dir > 0 ? b.h[i] >= t.target : b.l[i] <= t.target) why = 'Target'; }
         }
         if (!why && day < today) { why = 'Time'; at = b.t.at(-1) ?? t.opened; }
         if (!why) continue;

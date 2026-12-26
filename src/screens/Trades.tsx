@@ -239,7 +239,10 @@ export function Trades() {
                   <tr key={t.id}>
                     <td className="n">
                       <a href={'#/stock/' + encodeURIComponent(t.symbol)}>{t.label}</a>
-                      <small>{about(t)}</small>
+                      <small>
+                        {about(t)}
+                        {t.half && `, half closed at ${price(t.half.px)}`}
+                      </small>
                     </td>
                     <td>{t.legs ? '' : price(t.entry)}</td>
                     <td>{t.legs ? '' : price(t.ltp)}</td>
@@ -383,6 +386,7 @@ export function Trades() {
                   </div>
                   <p className="soft sm">
                     {day(t.openedAt)}, {about(t)}. {t.legs ? '' : price(t.entry) + ' to ' + price(t.ltp) + '. '}
+                    {t.half && `Half closed at ${price(t.half.px)}. `}
                     {HOW[t.status]}. Charges {rupees(t.charges)}, slippage {rupees(t.slip)}.
                   </p>
                   {noting === t.id ? (

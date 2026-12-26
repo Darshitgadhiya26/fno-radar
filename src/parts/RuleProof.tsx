@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { cx, day, signed, useApi } from '../api';
 import type { SwingProofView } from '../api';
 import { Button, Notice, Verdict } from '../design/kit';
@@ -38,6 +39,19 @@ export const RULES_TEXT: Record<Rule, { name: string; buy: string; sell: string 
     sell: '',
   },
 };
+
+/** Every figure behind a table, so anybody can check or copy it. */
+export function Numbers({ of }: { of: object }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="part c-numbers">
+      <Button kind="link" pressed={open} onClick={() => setOpen(!open)}>
+        {open ? 'Hide the numbers' : 'All numbers of this test'}
+      </Button>
+      {open && <pre tabIndex={0}>{JSON.stringify(of)}</pre>}
+    </div>
+  );
+}
 
 /** How the swing and long-term price rules did on years of real daily prices. */
 export function RuleProof() {
@@ -112,6 +126,7 @@ export function RuleProof() {
             “Without a reason” uses the same exits but buys every tenth day. A rule only helps if it beats that. The list holds the shares
             that are large today, so companies that failed on the way are missing. Real results are therefore a little worse than these.
           </p>
+          <Numbers of={p} />
         </>
       ) : (
         <p>These rules are not tested yet.</p>

@@ -52,3 +52,17 @@
     gap: 8px 14px;
   }
 }
+@scope (.c-numbers) to (:scope .part > *) {
+  :scope pre {
+    max-height: 260px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--c);
+    padding: 12px;
+    font-size: 0.85rem;
+    margin: 8px 0 0;
+  }
+}

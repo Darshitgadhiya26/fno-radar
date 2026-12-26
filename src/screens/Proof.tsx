@@ -4,7 +4,7 @@ import { Button, Notice, Verdict } from '../design/kit';
 import { KINDS, Kind, NAMES } from '../engine/signals';
 import { useEvery } from '../hooks';
 import { VERDICT } from '../parts/Parts';
-import { RuleProof } from '../parts/RuleProof';
+import { Numbers, RuleProof } from '../parts/RuleProof';
 import './Proof.css';
 import { HOW } from './Signals';
 
@@ -48,8 +48,8 @@ export function Proof() {
     }
   }
 
-  async function run() {
-    await api.call('testHere');
+  async function run(long = false) {
+    await api.call('testHere', long);
     await load();
   }
 
@@ -180,6 +180,7 @@ export function Proof() {
                   </tbody>
                 </table>
               </div>
+              <Numbers of={v.plan} />
             </section>
           )}
           <RuleProof />
@@ -239,6 +240,7 @@ export function Proof() {
                   <Button kind="main" onClick={() => run()}>
                     Test in my browser
                   </Button>
+                  <Button onClick={() => run(true)}>Long test, 18 months</Button>
                   {v.own && (
                     <Button kind="link" onClick={() => builtIn()}>
                       Show the built-in test
