@@ -10,8 +10,9 @@ still V5, unchanged.
 SHORT
 ==============================================
 - The check of V5 found 14 faults in the data
-  part. Each one was shown with a test first,
-  and each one is fixed on the preview.
+  part. Each one was shown with a test or a
+  measurement first, and each one is fixed on
+  the preview.
 - The most important one: without a token,
   prices are 25 to 85 seconds old. V5 called
   many of them Live. My earlier texts about
