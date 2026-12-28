@@ -260,7 +260,7 @@ export function Strategy() {
         } catch (e) {
           if (on()) setError(errorText(e));
         }
-      return part ? 700 : store.snap!.open ? 6000 : 60000;
+      return part ? 700 : store.snap!.fo ? 6000 : 60000;
     },
     [sym, expiry],
   );

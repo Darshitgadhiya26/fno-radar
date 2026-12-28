@@ -1,0 +1,973 @@
+FNO RADAR V6 - MASTER CHECKLIST
+Made on 28 Dec 2026, after Phase 1
+
+Every point of your V6 brief, in the order of
+the brief. Points that say the same are put
+together. The numbers go on after the old 235.
+
+WHAT THE WORDS MEAN
+DONE      = works, and a test or a check shows
+            it
+PART      = works in part. The missing piece
+            and its phase stand behind it
+TOKEN     = built and tested with made-up
+            data. Needs your free Upstox token
+            for the real check
+PHASE 2-8 = not built yet, comes in that phase
+NO SOURCE = Upstox does not give this data. It
+            is never invented
+RULE      = must stay true all the time
+
+TOTAL: 523
+DONE        205
+PART         89
+TOKEN        25
+PHASE 2      16
+PHASE 3      35
+PHASE 4      13
+PHASE 5      25
+PHASE 6      18
+PHASE 7      22
+PHASE 8      16
+NO SOURCE     6
+RULE         53
+
+==============================================
+1. DO NOT BREAK ANYTHING
+==============================================
+
+Before the work:
+236 DONE      Inspect the whole code
+237 DONE      Inspect every screen and feature
+              (22 pages, 53 engine calls,
+              listed by a machine)
+238 DONE      Understand prices, saved data,
+              login, hosting
+239 DONE      Review all old requirements
+              (235, see the file All
+              requirements)
+240 DONE      Which part depends on which
+              (table in
+              requirements/v6-map.md)
+241 DONE      Complete inventory as a starting
+              point (test/baseline-v5.json)
+242 DONE      Faults listed apart from working
+              features (14 faults, see the end
+              of this file)
+243 DONE      Safe copy before any change
+              (branch fno-radar-v5 is
+              untouched, plus a full copy)
+
+Strict rules:
+244 RULE      No screen deleted
+245 RULE      No feature removed
+246 RULE      No calculation replaced without
+              proof
+247 RULE      No setting removed
+248 RULE      No way of working changed
+              without need
+249 RULE      No trade, note or history
+              deleted
+250 RULE      No saved data reset
+251 RULE      Gujarati and English stay
+252 RULE      Both designs stay
+253 RULE      Phone and computer layouts stay
+              whole
+254 RULE      No price source removed
+255 RULE      Saved data of V5 opens in V6
+              (tested: trade, capital,
+              watchlist, alert, settings)
+256 RULE      Explain each change before it is
+              made: what works, what is wrong,
+              what changes, what stays, how it
+              is tested (see the phase report)
+257 RULE      If something cannot be done
+              safely: stop and tell you
+
+==============================================
+2. WHAT THE PLATFORM GIVES
+==============================================
+
+The 15 abilities:
+258 PART      Market information (Phase 2 and
+              3)
+259 PART      Technical analysis (Phase 3)
+260 DONE      Ideas for one day (Today,
+              Signals)
+261 DONE      Swing trading (Swing)
+262 TOKEN     Long-term research (Long term)
+263 PART      Options and futures (Phase 6)
+264 DONE      Option strategies (11 ready
+              ones, more in Phase 6)
+265 PART      Analysis like big firms do, from
+              public data (Phase 3 and 6)
+266 PART      Risk management (Phase 2)
+267 PART      Realistic paper trading (Phase
+              4)
+268 PART      Strategy tests (Phase 5)
+269 PART      Your own results (Phase 7)
+270 DONE      Journal
+271 PART      Explanations and learning (Learn
+              is there, AI in Phase 7)
+272 DONE      Data Health and monitoring
+
+The five questions:
+273 PART      What happens in the market?
+              (Phase 2)
+274 DONE      Which shares have an attractive
+              setup? (Today, Swing, Long term)
+275 PART      Why does this setup appear?
+              (Phase 3)
+276 PART      What could go wrong? (Phase 3)
+277 DONE      Is the reward worth the risk
+              after costs? (check before each
+              paper trade)
+278 RULE      No signal only to fill the page
+279 DONE      NO TRADE stays a valid answer
+
+==============================================
+3. MARKET DATA (PHASE 1)
+==============================================
+
+Data:
+280 TOKEN     Prices trade by trade (built,
+              never seen a real token)
+281 DONE      Past candles
+282 DONE      Candles of today (one new price
+              a minute without token)
+283 DONE      Daily open, high, low, close
+284 DONE      Last traded price
+285 TOKEN     Best buyer and best seller
+              (Stock page)
+286 TOKEN     Spread between them (Stock page)
+287 DONE      Volume
+288 DONE      Usual volume
+289 DONE      Open interest
+290 DONE      Change in open interest
+291 DONE      Yesterday's close
+292 DONE      VWAP
+293 PART      Time of the trade at the
+              exchange (exact with token, to
+              the minute without)
+294 DONE      Time when the price was read
+295 DONE      Facts of each share and contract
+296 DONE      Expiry and lot size
+
+Quality label on every price:
+297 DONE      LIVE (only trade by trade, so
+              with token)
+298 DONE      DELAYED
+299 DONE      STALE
+300 DONE      DISCONNECTED
+301 DONE      INVALID
+302 DONE      NO DATA
+
+What is detected:
+303 DONE      Missing prices
+304 DONE      Repeated prices
+305 DONE      Prices that come in the wrong
+              order
+306 DONE      Abnormal jumps (held back until
+              a second trade agrees)
+307 DONE      Wrong times
+308 TOKEN     Breaks of the live connection
+              (tested with a made-up stream)
+309 DONE      Failures of the price service
+              (tested by cutting it off)
+310 TOKEN     Expired token (the end date is
+              read from the token)
+311 DONE      Missing candles
+
+Rules:
+312 RULE      Never invent prices
+313 RULE      Never use an old price as a new
+              one
+314 RULE      Never call an old price live
+315 DONE      No signal and no paper trade
+              from bad data
+
+Speed and limits:
+316 TOKEN     Live connection used sparingly
+              (follows the page that is open)
+317 DONE      No useless requests (asks when a
+              new minute can be there)
+318 DONE      Calculations are kept
+319 DONE      The same price is not asked for
+              twice at once
+320 DONE      Stays inside the limits of
+              Upstox
+321 DONE      Tries again after a failure
+322 DONE      Answer time and delay are shown
+323 TOKEN     Subscribes only to what is
+              needed
+324 DONE      Checked what Upstox really
+              offers
+325 DONE      What Upstox does not offer is
+              marked (Data Health, What this
+              app can get)
+
+==============================================
+4. MARKET INFORMATION
+==============================================
+
+Direction:
+326 PART      Rising market (only for Swing
+              now, Phase 2)
+327 PART      Falling market (Phase 2)
+328 PART      Sideways market (Phase 2)
+329 PHASE 2   Uncertain market
+
+Strength:
+330 DONE      Direction of the Nifty
+331 PART      Direction of the Bank Nifty
+              (price only, Phase 2)
+332 DONE      Sectors
+333 DONE      How many shares rise and fall
+334 DONE      Ratio of rising to falling
+335 DONE      Stronger than the Nifty
+336 DONE      Weaker than the Nifty
+337 PART      Calm or nervous market (only
+              extreme India VIX, Phase 2)
+
+Structure:
+338 PHASE 3   Higher highs and higher lows
+339 PHASE 3   Lower highs and lower lows
+340 DONE      Breakout upwards
+341 DONE      Breakdown
+342 PART      Narrow range (Swing squeeze,
+              Phase 3 for the day)
+343 PART      Support and resistance (fixed
+              levels are there, zones in Phase
+              3)
+344 DONE      High and low of the last session
+345 DONE      Opening range
+346 DONE      Gap up and down
+347 PHASE 3   Turn of a trend
+
+From public data:
+348 DONE      More volume than usual
+349 NO SOURCE Delivery volume (Upstox does not
+              give it)
+350 PART      Price and volume together (Phase
+              3)
+351 DONE      Change in open interest (last
+              finished day)
+352 PHASE 6   Futures price against share
+              price
+353 DONE      Put/call ratio
+354 PART      Where option writers stand
+              (largest OI above and below,
+              Phase 6)
+355 DONE      Price against VWAP
+356 DONE      Sector rotation
+357 DONE      Strength against the Nifty
+358 PART      Measured facts apart from
+              guesses (Phase 3 and 6)
+359 RULE      Never claim to know who bought
+              or why
+
+==============================================
+5. TECHNICAL ANALYSIS (PHASE 3)
+==============================================
+
+Trend:
+360 DONE      EMA (9, 21, 50)
+361 PART      SMA (50 and 200 days in Long
+              term only)
+362 DONE      Supertrend
+363 DONE      ADX
+364 PHASE 3   MACD
+365 PHASE 3   Parabolic SAR
+
+Momentum:
+366 DONE      RSI
+367 PHASE 3   Stochastic RSI
+368 PHASE 3   ROC
+369 PHASE 3   CCI
+
+Movement:
+370 PART      ATR (used for stops, shown as
+              usual daily move)
+371 DONE      Bollinger Bands
+372 PHASE 3   Historical volatility
+373 DONE      Implied volatility (options)
+
+Volume:
+374 DONE      VWAP
+375 PHASE 3   OBV
+376 PART      Average of volume (number only)
+377 DONE      Relative volume
+378 PART      Breakout with volume (part of a
+              signal, Phase 3)
+
+Price:
+379 PHASE 3   Candle patterns
+380 PART      Support and resistance
+381 PHASE 3   Trendlines
+382 PHASE 3   Breakout, then test of the level
+383 DONE      Pullback (signal type)
+384 PART      Turning points (Snap back, Phase
+              3)
+385 PART      Gaps (habits of a share, Phase
+              3)
+
+For each indicator:
+386 PART      Its value now (RSI, ADX, VWAP,
+              volume)
+387 PART      What it means
+388 PHASE 3   What it cannot tell
+389 PHASE 3   Its time frame
+390 PHASE 3   Time of the data
+391 RULE      No long list of indicators that
+              say the same (the new ones are
+              grouped, and a group counts
+              once)
+
+==============================================
+6. OPPORTUNITY SCANNER (PHASE 3)
+==============================================
+
+For one day:
+392 DONE      Trend goes on
+393 DONE      Breakout
+394 DONE      Breakdown
+395 PHASE 3   Back above VWAP
+396 PHASE 3   Turned away at VWAP
+397 PHASE 3   Momentum grows
+398 DONE      Entry after a pullback
+399 PART      Much more volume than usual
+              (filter in Stocks)
+400 DONE      Breakout from the opening range
+401 DONE      Turn candidates (Snap back, lost
+              in the test)
+
+Swing:
+402 DONE      Daily trend goes on
+403 PHASE 3   Strength of the weekly trend
+404 PHASE 3   Breakout, then test of the level
+405 DONE      Breakout from a narrow range
+406 DONE      Leaders against the Nifty
+407 DONE      Pullbacks
+408 PART      Setups confirmed by volume
+              (Phase 3)
+
+Long term:
+409 TOKEN     Strong companies
+410 TOKEN     Better and better results
+411 TOKEN     Growing sales
+412 TOKEN     Growing profit
+413 TOKEN     Cash against shown profit
+414 TOKEN     Debts
+415 TOKEN     Cheap or costly
+416 PART      Position in its sector (value
+              against the sector only)
+417 DONE      Long-term trend
+418 TOKEN     Source and date of each number
+
+Ranking:
+419 DONE      Trend
+420 DONE      Momentum
+421 DONE      Volume
+422 DONE      Strength against the Nifty
+423 PHASE 2   Type of market
+424 DONE      Reward against risk
+425 PART      How easily it trades (busy
+              shares only, Phase 2)
+426 PHASE 2   Quality of the data
+427 PART      All parts of the score visible
+              (Long term yes, Today and Swing
+              Phase 3)
+428 RULE      A score is never called the
+              chance of profit
+429 RULE      No minimum number of signals a
+              day
+
+==============================================
+7. TRADE SETUP (PHASE 3)
+==============================================
+
+On each idea:
+430 DONE      Name
+431 PHASE 3   Exchange
+432 DONE      Buy or sell
+433 DONE      Type of setup
+434 DONE      Price now
+435 DONE      Entry range
+436 DONE      Stop loss
+437 DONE      Exit prices
+438 DONE      Reward against risk
+439 DONE      Quantity
+440 DONE      Largest planned loss
+441 DONE      Costs
+442 DONE      Profit after costs
+443 PART      Trend of the market
+444 PART      Trend of the sector
+445 DONE      Reasons for it
+446 DONE      Reasons against it
+447 PHASE 3   Time frame
+448 PART      Until when it is valid (15
+              minutes on Today, Phase 3 for
+              all)
+449 DONE      Age of the price
+450 PHASE 2   Safety result
+
+Explanation:
+451 PART      Why this setup appeared
+452 PART      What confirms it
+453 PHASE 3   What ends it
+454 PHASE 3   What could go wrong
+455 DONE      What is the risk
+456 PHASE 3   What would make it NO TRADE
+457 PART      No setup without both sides
+              (missing on the cards of
+              Signals)
+
+==============================================
+8. OPTIONS AND FUTURES (PHASE 6)
+==============================================
+
+Option chain:
+458 DONE      Strike
+459 DONE      Price of the call
+460 DONE      Price of the put
+461 PHASE 6   Buyer and seller price
+462 PHASE 6   Spread
+463 PHASE 6   Volume (read, not shown yet)
+464 DONE      Open interest
+465 DONE      Change in open interest
+466 DONE      Implied volatility
+467 DONE      Delta
+468 PHASE 6   Gamma
+469 PHASE 6   Theta
+470 PHASE 6   Vega
+471 PHASE 6   Rho (comes with the live
+              connection, needs the token)
+
+Information:
+472 NO SOURCE IV rank and percentile (needs a
+              year of option prices, only in a
+              paid plan. The app can start to
+              collect them now)
+473 DONE      Strike at the money
+474 PART      In and out of the money (Phase
+              6)
+475 DONE      Expected move
+476 DONE      Put/call ratio
+477 DONE      Max pain, as a reference only
+478 DONE      OI build-up
+479 PHASE 6   Score for how easily an option
+              trades
+480 PHASE 6   Warning for a wide spread
+481 PART      Risk near expiry (at a paper
+              trade, Phase 6 on the page)
+482 PHASE 6   Change of volatility
+483 PHASE 6   Change of the option price
+484 PHASE 6   Share move against option move
+
+Strategies:
+485 DONE      Long Call
+486 DONE      Long Put
+487 PHASE 6   Covered Call
+488 PHASE 6   Protective Put
+489 DONE      Bull Call Spread
+490 DONE      Bear Put Spread
+491 DONE      Bull Put Spread
+492 DONE      Bear Call Spread
+493 DONE      Long Straddle
+494 DONE      Long Strangle
+495 DONE      Iron Condor
+496 DONE      Iron Butterfly
+497 PHASE 6   Calendar Spread (only with good
+              prices for both months)
+
+For each strategy:
+498 DONE      Largest profit
+499 DONE      Largest loss
+500 DONE      Where it breaks even
+501 DONE      Curve of the result
+502 PART      Money needed
+503 PART      How the margin is estimated
+              (Phase 6)
+504 DONE      Costs
+505 DONE      Result at expiry
+506 PART      What if the price or time
+              changes (Phase 6)
+507 PART      Greeks (one day of waiting only)
+508 PHASE 6   Warning when it hardly trades
+509 RULE      A curve is not a profit you can
+              take
+510 RULE      No option idea when prices or
+              trading are poor
+
+==============================================
+9. RISK (PHASE 2)
+==============================================
+
+One trade:
+511 DONE      Risk per trade
+512 DONE      Quantity
+513 DONE      Check of the stop loss
+514 DONE      Reward against risk
+515 DONE      Largest loss of a day
+516 PART      Largest risk of all open trades
+              (counted against the day limit,
+              own limit in Phase 2)
+517 PHASE 2   Largest money in use
+518 DONE      Losses in a row
+
+All trades together:
+519 PHASE 2   Too much in one sector
+520 PHASE 2   Shares that move together
+521 PHASE 2   All trades in the same direction
+522 PART      Fall from the best point
+              (Journal, Phase 2 as a limit)
+523 DONE      Risk of all open trades
+524 PHASE 2   Trades that depend on the same
+              thing
+
+Your behaviour:
+525 PART      Too many trades (a limit blocks
+              it, Phase 2 names it)
+526 PHASE 2   Trades to win money back
+527 PHASE 2   Stop loss ignored again and
+              again
+528 PHASE 2   Bigger trades after losses
+529 PHASE 2   Stop loss moved away
+530 PHASE 2   Trades outside your own rules
+              again and again
+
+Risk page:
+531 DONE      Risk of all open trades
+532 DONE      What is left
+533 DONE      Result of the day
+534 DONE      Closed result
+535 DONE      Running result
+536 PART      Largest fall (Journal, Phase 2
+              here)
+537 DONE      Losses in a row
+538 PHASE 2   How much stands in one place
+539 PART      Limits you can set (5 now, more
+              in Phase 2)
+540 DONE      A trade over a limit is blocked
+541 DONE      Every limit is visible and yours
+              to change
+
+==============================================
+10. PAPER TRADING (PHASE 4)
+==============================================
+
+Orders:
+542 DONE      Buy or sell now
+543 PHASE 4   Order at a wished price
+544 PART      Stop loss order (closes by
+              itself, own order type in Phase
+              4)
+545 PHASE 4   Orders that fill only partly
+              (only where the data allows it)
+546 PHASE 4   Buy at the seller price, sell at
+              the buyer price (needs the
+              token)
+547 PHASE 4   Slippage from the spread
+548 PHASE 4   Slippage from how much is traded
+549 DONE      Brokerage and taxes
+550 PART      Jump past the stop loss (now
+              also inside each minute,
+              missing: one-day share trades
+              while the site was closed)
+551 PART      Refused orders (missing: limits
+              of NSE)
+552 DONE      Closed market
+553 PART      Expiry and settlement (Phase 4:
+              average price of the last 30
+              minutes, since 7 Dec 2026)
+554 RULE      Clearly apart from a real broker
+
+Life of a trade:
+555 PHASE 4   Planned
+556 PHASE 4   Pending
+557 PHASE 4   Partly filled
+558 DONE      Open
+559 PHASE 4   Exit pending
+560 DONE      Closed
+561 PHASE 4   Rejected
+562 PHASE 4   Cancelled
+563 PHASE 4   Every step is written down
+564 DONE      After a reload the missed prices
+              are replayed
+565 DONE      Old paper trades stay
+
+==============================================
+11. TESTS OF STRATEGIES (PHASE 5)
+==============================================
+
+Test:
+566 DONE      Test on past prices
+567 PART      More than one time frame (5
+              minutes and days, others in
+              Phase 5)
+568 PHASE 5   Every single trade
+569 PHASE 5   Time of entry and exit
+570 PART      Slippage (one flat rate, Phase
+              5)
+571 PART      Brokerage and taxes (one flat
+              rate, Phase 5)
+572 PHASE 5   Costs of each share
+573 PHASE 5   Walk-forward
+574 DONE      Part of the time kept back
+575 PHASE 5   By type of market
+576 PHASE 5   Small changes of the rule
+577 PHASE 5   Largest fall
+578 PART      Compare strategies (averages
+              only)
+
+Numbers:
+579 PHASE 5   Profit or loss in rupees
+580 DONE      Average result of a trade
+581 PHASE 5   Profit factor
+582 DONE      Share of winners
+583 PHASE 5   Average winner
+584 PHASE 5   Average loser
+585 PHASE 5   Largest fall
+586 PHASE 5   Recovery factor
+587 PHASE 5   Result against risk
+588 PHASE 5   Wins and losses in a row
+589 PART      Month by month (six types for
+              one day)
+590 PHASE 5   Sum of all costs
+
+Honesty:
+591 DONE      No look into the future
+592 PHASE 5   Shares that left the market (as
+              far as Upstox keeps their
+              prices)
+593 DONE      No leak of later data
+594 PHASE 5   The right shares for each time
+595 PART      Real costs (Phase 5)
+596 DONE      Separate time for the final
+              check
+597 RULE      Rules are not tuned to look good
+
+Status of a strategy:
+598 PHASE 5   UNTESTED
+599 PHASE 5   INSUFFICIENT DATA
+600 PHASE 5   FAILED
+601 PHASE 5   NOT PROVEN
+602 PHASE 5   UNDER OBSERVATION
+603 PHASE 5   VALIDATED, only with written
+              proof
+604 RULE      No promise of profit
+
+==============================================
+12. CHARTS (PHASE 3)
+==============================================
+605 DONE      Candles
+606 PHASE 3   Line
+607 PHASE 3   Heikin-Ashi
+608 DONE      Volume
+609 DONE      VWAP
+610 PART      Several averages (EMA 21 and 50,
+              more in Phase 3)
+611 PHASE 3   Trendlines
+612 PART      Own lines at a price (ready
+              levels are there)
+613 PART      Support and resistance
+614 PHASE 3   Drawing tools
+615 DONE      Several time frames (1, 5, 15
+              minutes, 1 year)
+616 PHASE 3   Charts that move together
+617 PHASE 3   Compare shares
+618 PHASE 3   Compare sectors
+619 DONE      Past prices
+620 DONE      Phone and computer
+621 RULE      The chart library stays
+
+==============================================
+13. NEWS AND COMPANIES (PHASE 3)
+==============================================
+622 TOKEN     Announcements (as news from
+              Upstox)
+623 TOKEN     Company actions
+624 NO SOURCE Dates of coming results (Upstox
+              does not give them)
+625 TOKEN     Results
+626 TOKEN     Dividends
+627 TOKEN     Splits and bonus shares
+628 NO SOURCE Economic events (no free
+              official feed found yet, checked
+              again in Phase 3)
+629 NO SOURCE RBI meetings (the yearly dates
+              of the RBI could be typed in by
+              hand, Phase 3)
+630 PART      Large market events (holidays
+              and expiry days)
+631 NO SOURCE Events of a sector
+632 TOKEN     Source of each news item
+633 TOKEN     Time
+634 TOKEN     Company
+635 PART      Kind of event (good or bad
+              words, Phase 3)
+636 TOKEN     Link to the original
+637 RULE      News apart from AI texts
+638 RULE      Nothing invented, else
+              UNAVAILABLE
+
+==============================================
+14. AI ASSISTANT (PHASE 7)
+==============================================
+
+It answers:
+639 PHASE 7   Why is this share in the
+              scanner?
+640 PHASE 7   Why is this signal weak?
+641 PHASE 7   Does the market trend?
+642 PHASE 7   What are the risks?
+643 PHASE 7   Why did my paper trade lose?
+644 PHASE 7   What can I do better?
+645 PHASE 7   What do the Greeks mean here?
+646 PHASE 7   What does this test prove?
+
+Rules:
+647 RULE      Only real data with its time
+648 RULE      Says what is missing
+649 RULE      Says how sure it is
+650 RULE      Invents no indicator
+651 RULE      Never promises profit
+652 RULE      Never says a trade will win
+653 RULE      Never sends an order
+654 RULE      No price prediction
+655 RULE      Never overrules the safety
+              checks
+656 RULE      A paid service stays off until
+              you want it (first version:
+              fixed rules, no cost)
+
+==============================================
+15. JOURNAL AND COACH (PHASE 7)
+==============================================
+
+Kept for each trade:
+657 DONE      Setup
+658 PART      Reason for the entry (name of
+              the setup)
+659 DONE      Reason for the exit
+660 DONE      Planned risk
+661 PHASE 7   Real risk
+662 DONE      Result after costs
+663 PHASE 7   Broken rules
+664 PART      Your feelings (free note, own
+              field in Phase 7)
+665 PHASE 7   Pictures (small ones, they use
+              space in the browser)
+666 PHASE 7   State of the market
+
+Reports:
+667 PHASE 7   Week
+668 PHASE 7   Month
+669 DONE      Best and worst setups
+670 PHASE 7   Most common mistakes
+671 DONE      Result of each strategy
+672 PHASE 7   Result by type of market
+673 PHASE 7   Average time held
+674 PHASE 7   Exits that were too early
+675 PHASE 7   Discipline with the stop loss
+676 PHASE 7   Advice from your own trades
+677 RULE      No psychological or medical
+              statement
+
+==============================================
+16. USE AND DESIGN (PHASE 8)
+==============================================
+678 DONE      Look of a trading terminal
+679 DONE      Phone and computer
+680 PART      Fast start (1.7 seconds after a
+              reload, first load of the day 1
+              to 2 minutes)
+681 DONE      Clear order of information
+682 PART      Own start page (order of the
+              menu only)
+683 PART      Own watchlists (one list now)
+684 DONE      Search
+685 PART      Filters (7 ready ones and your
+              own)
+686 PART      Tables you can sort
+687 DONE      Clear charts
+688 PART      Help where it is needed (? on
+              each page)
+689 PHASE 8   Keyboard
+690 DONE      Loading and error messages
+691 DONE      Good contrast
+692 DONE      Clear warnings
+693 PART      Gujarati and English (Learn is
+              in both, Phase 8 for the rest)
+694 PHASE 8   Beginner view
+695 PHASE 8   Advanced view
+
+==============================================
+17. ALERTS (PHASE 8)
+==============================================
+696 DONE      Price
+697 PHASE 8   Move in percent
+698 PHASE 8   Much volume
+699 PHASE 8   Breakout
+700 PHASE 8   Breakdown
+701 PHASE 8   RSI
+702 PHASE 8   VWAP
+703 PHASE 8   Open interest
+704 PHASE 8   Volatility
+705 PHASE 8   Expiry
+706 PHASE 8   Connection lost
+707 DONE      Exit of a paper trade
+708 PHASE 8   Your own conditions
+709 DONE      No alert twice
+710 PHASE 8   Says how old the price is
+711 PART      Without token an alert sees one
+              price a minute (highs and lows
+              in Phase 8)
+712 RULE      Alerts work only while the site
+              is open
+
+==============================================
+18. SPEED, SAFETY, RELIABILITY
+==============================================
+713 DONE      Login (Vercel)
+714 DONE      Nothing of the server is open
+              (there is no own server)
+715 DONE      Token stays in your browser
+716 DONE      No secret in GitHub (searched on
+              28 Dec)
+717 DONE      Checks of what you type
+718 DONE      Error messages
+719 DONE      Limits of the price service
+720 PART      Backup (one tap in Settings, a
+              reminder in Phase 8)
+721 DONE      Data can be restored
+722 DONE      Diary without private data (Data
+              Health)
+723 DONE      Monitoring (Data Health)
+724 PART      Speed (Phase 8)
+725 PART      Phone (Phase 8)
+726 DONE      Old data opens safely
+727 RULE      No paid service without need
+728 RULE      No library without need
+729 RULE      Stays on Vercel
+
+==============================================
+19. SCREENS
+==============================================
+
+Checked: seven exist already:
+730 PART      1. Market centre (better Market
+              page, Phase 2 and 3)
+731 PART      2. Opportunity scanner (better
+              Today, Swing, Signals, Stocks,
+              Phase 3)
+732 PART      3. Trade setup (better cards and
+              check, Phase 3)
+733 PART      4. Risk centre (better Risk
+              Manager, Phase 2)
+734 PART      5. Options Pro (better Options,
+              Phase 6)
+735 PART      6. Research lab (better Track
+              record, Phase 5)
+736 PHASE 7   7. AI assistant (new page)
+737 PART      8. Coach (better Journal, Phase
+              7)
+738 PHASE 3   9. Event calendar (new page,
+              only with real sources)
+739 DONE      10. Data and system (Data
+              Health, Phase 1)
+
+==============================================
+20 TO 23. HOW THE WORK IS DONE
+==============================================
+740 DONE      Phase 0: audit and safe copy
+741 DONE      Phase 1: data and reliability
+              (four lines need your token)
+742 PHASE 2   Phase 2: safety and risk
+743 PHASE 3   Phase 3: analysis
+744 PHASE 4   Phase 4: paper trading
+745 PHASE 5   Phase 5: tests
+746 PHASE 6   Phase 6: options
+747 PHASE 7   Phase 7: AI and coach
+748 PHASE 8   Phase 8: use and speed
+749 RULE      New pages fit into the present
+              menu
+750 RULE      No next phase while a serious
+              fault is open
+751 RULE      Each phase: old and new
+              functions, phone, computer,
+              failures, missing and old data,
+              cut connection, wrong input,
+              double requests, reload, saved
+              data, safety, speed
+752 DONE      Tests that show that nothing old
+              broke (baseline)
+753 RULE      DONE only when logic, data,
+              errors and tests work
+754 RULE      Ten points of quality, for
+              example good data before much
+              data
+755 RULE      No words like 95% or sure profit
+756 RULE      A report with 12 points after
+              each phase
+757 DONE      This list
+758 RULE      Preview first, live only after
+              your yes
+
+==============================================
+THE 14 FAULTS OF V5, ALL FIXED IN PHASE 1
+==============================================
+ 1. One price with a wrong time in the future
+    froze a share and was shown as Live
+ 2. One absurd price (100, then 1) was shown
+    as real
+ 3. One absurd price could close an open paper
+    trade
+ 4. A share without a trade time was called
+    Live
+ 5. An option was called Live without a known
+    trade time
+ 6. Futures and options counted as closed at
+    15:30. NSE trades them until 15:40 since 3
+    Aug 2026
+ 7. Damaged candles were used
+ 8. Shares opened later never joined the live
+    connection
+ 9. When the storage was full, a trade could
+    be lost without a message
+10. The Nifty in the header got old for
+    minutes after opening, although requests
+    were left
+11. Prices that were 25 to 85 seconds old were
+    called Live. Upstox hands out each minute
+    about 25 seconds late
+12. Signals were worked out 4 seconds after a
+    candle ended, before its last minute was
+    there
+13. A stop loss touched inside a minute was
+    only noticed after a reload, so paper
+    results looked too good
+14. After an outage, shares that failed waited
+    up to 10 minutes
+
+Each fault has its own test. They are fixed on
+the preview, not yet on your live site.
+
+==============================================
+KNOWN, COMES LATER
+==============================================
+- Expiry: the paper trade uses the last price.
+  Since 7 Dec 2026 NSE uses the average of the
+  last 30 minutes (Phase 4)
+- One-day share trades that ran while the site
+  was closed still end exactly at the stop
+  after a jump (Phase 4)
+- Test costs are one flat rate for all shares
+  (Phase 5)
+- Price alerts without token see one price a
+  minute (Phase 8)
+- The first opening of the day needs 1 to 2
+  minutes for F&O shares. Smaller shares can
+  wait up to 30 minutes because of the limit
+  of Upstox. With the token all prices come at
+  once

@@ -1,10 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Chain, OptionsView, Straddle, big, cx, day, errorText, price, rupees, signed, api as store, useApi } from '../api';
 import { Button, Choice, Notice, Seg } from '../design/kit';
-import { useLoop } from '../hooks';
+import { useLoop, useNow } from '../hooks';
 import { Find } from '../parts/Find';
+import { span } from '../parts/Paper';
 import { Tag } from '../parts/Safety';
 import './Options.css';
+
+/** Without a token the options are read one after the other, so they are not all equally new. */
+function Oldest({ at }: { at: number }) {
+  const now = useNow();
+  return <> The oldest price here was read {span(now - at)} ago.</>;
+}
 
 export function Options() {
   const api = useApi();
@@ -68,7 +75,7 @@ export function Options() {
         } catch (e) {
           if (on()) setError(errorText(e));
         }
-      return part ? 700 : store.snap!.open ? 5000 : 60000;
+      return part ? 700 : store.snap!.fo ? 5000 : 60000;
     },
     [api.symbol, expiry],
   );
@@ -85,7 +92,7 @@ export function Options() {
         } catch (e) {
           if (on()) setError(errorText(e));
         }
-      return store.snap!.open ? 20000 : 120000;
+      return store.snap!.fo ? 20000 : 120000;
     },
     [tab, exp, api.symbol],
   );
@@ -107,6 +114,7 @@ export function Options() {
                   <Tag f={o.fresh} plain />
                 </>
               )}
+              {s.fo && !s.open && <>. The share market is closed. Futures and options trade until 15:40.</>}
             </p>
           )}
         </div>
@@ -279,7 +287,12 @@ export function Options() {
               {o.rows.some((r) => (r.call && !r.call.today) || (r.put && !r.put.today)) && 'Grey prices have not traded today. '}One lot of
               the {a.strike} call costs {rupees(a.call!.ltp * o.lot)} and loses about {rupees(-a.call!.theta * o.lot)} a day to time alone.
               Positions are open interest in shares.{' '}
-              {s.token ? 'Prices refresh every few seconds.' : 'Without a token, contracts refresh about once a minute.'}
+              {!s.fo
+                ? ''
+                : s.token
+                  ? 'Prices refresh every few seconds.'
+                  : 'Without a token each option is read every one to three minutes.'}
+              {s.fo && !s.token && o.oldest && <Oldest at={o.oldest} />}
             </p>
           )}
         </>

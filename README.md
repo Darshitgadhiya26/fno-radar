@@ -23,7 +23,7 @@ The numbers are in `src/engine/today-proof.ts` and `src/engine/swing-proof.ts`. 
 
 ## Run
 
-The site is on Vercel: https://indian-fno-radar.vercel.app. Require Log In is on for all deployments (Vercel Authentication, since 26 December 2026), so only the owner can open it. Every push to `fno-radar-v5` updates it.
+The site is on Vercel: https://indian-fno-radar.vercel.app. Require Log In is on for all deployments (Vercel Authentication, since 26 December 2026), so only the owner can open it. Every push to `fno-radar-v5` updates it. Pushes to `fno-radar-v6` only make a preview behind the same login: https://indian-fno-radar-git-fno-radar-v6-darshitgadhiya26s-projects.vercel.app.
 `vercel.json` serves the ready-made `docs/` folder, so nothing is built there. It also holds the security rules: which code may run and which addresses may be asked. A test compares them with `index.html`.
 
 The pages Today, Swing and Long term open only when an Upstox token is saved in that browser, or when the site is behind the Vercel login. Calls that the public can read may need a SEBI registration.
@@ -33,13 +33,13 @@ The pages Today, Swing and Long term open only when an Upstox token is saved in 
     npm install
     npm start        # development server
     npm run check    # types only
-    npm test         # proves the engine cannot see the future and finds no edge in random prices
+    npm test         # rules, sums and tests, the V5 inventory (`baseline`), and bad data (`quality`)
     npm run build    # writes docs/, which Vercel serves, and fno-radar.html, the whole site in one file
 
 ## Where prices come from
 
 - Candles: Upstox public market data, no login needed.
-- How often: open paper trades every 10 seconds (slower with more than two), shares on the pages Today and Swing about every 20 to 80 seconds, all other F&O shares every 5 to 10 minutes. Every price says when it was read. With the token each trade arrives at once.
+- How old: without a token Upstox hands out each minute about 25 seconds after it ends (measured on 28 December 2026), so prices are 25 to 85 seconds old. They are labelled Delayed, never Live. Signals wait 30 seconds after a candle ends, so that its last minute is in it. Open paper trades are checked every 10 seconds, the Nifty once a minute, shares on the page once a minute, all other F&O shares every 5 to 10 minutes. With the token each trade arrives at once.
 - Stock and option lists: the exchange list that Fyers publishes.
 - Optional: a free, read-only Upstox Analytics Token (Settings page) adds tick-by-tick prices, quotes for every stock, company results, owners and news.
 - Ratings of TradingView and Trendlyne are their own widgets in closed frames. Their numbers are not read, saved or mixed into ours.
@@ -63,10 +63,11 @@ The pages Today, Swing and Long term open only when an Upstox token is saved in 
   - `trades.ts`: paper trades and strategies. `put` is the only way to open one. Swing trades (`swing`) stay open overnight with delivery charges and the full price tied up. After a break `catchUp` reads the missed 5-minute candles before a new price may decide anything
   - `risk.ts`: what a trade can lose, and whether it may be opened
   - `health.ts`: how old a price is and which candles are missing
+  - `quality.ts`: whether a price can be trusted. Strange prices wait here for a second trade. Every price goes through it
   - `proof.ts`: the test result shown under Track record
 
 Icons are from Lucide (ISC licence), charts use TradingView Lightweight Charts (Apache 2.0), Astryx is by Meta (MIT), the fonts are Anek Latin, Anek Gujarati and Hanken Grotesk (OFL).
 
-The requirements and stage reports are in `requirements/`.
+The requirements and stage reports are in `requirements/`. `v6-checklist.txt` traces every point of the V6 brief, `v6-phase-1.txt` is the first report, `v6-map.md` shows which part depends on which.
 
 Not investment advice. The site cannot place orders.
