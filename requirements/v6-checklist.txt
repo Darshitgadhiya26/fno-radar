@@ -54,9 +54,9 @@ Before the work:
 242 DONE      Faults listed apart from working
               features (14 faults, see the end
               of this file)
-243 DONE      Safe copy before any change
-              (branch fno-radar-v5 is
-              untouched, plus a full copy)
+243 DONE      Safe copy before any change (V5
+              is commit d1a79fa in branch fno-
+              radar-v5, plus a full copy)
 
 Strict rules:
 244 RULE      No screen deleted
@@ -951,7 +951,7 @@ THE 14 FAULTS OF V5, ALL FIXED IN PHASE 1
     up to 10 minutes
 
 Each fault has its own test. They are fixed on
-the preview, not yet on your live site.
+your live site since 28 Dec 2026.
 
 ==============================================
 KNOWN, COMES LATER

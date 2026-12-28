@@ -3,16 +3,16 @@ FNO RADAR V6 - REPORT PHASE 0 AND 1
 
 Preview:
 https://indian-fno-radar-git-fno-radar-v6-darshitgadhiya26s-projects.vercel.app
-It needs your Vercel login. Your live site is
-still V5, unchanged.
+It needs your Vercel login. On 28 Dec 2026,
+after your yes, this version went to your live
+site.
 
 ==============================================
 SHORT
 ==============================================
 - The check of V5 found 14 faults in the data
   part. Each one was shown with a test or a
-  measurement first, and each one is fixed on
-  the preview.
+  measurement first, and each one is fixed.
 - The most important one: without a token,
   prices are 25 to 85 seconds old. V5 called
   many of them Live. My earlier texts about
@@ -229,7 +229,9 @@ THE 12 POINTS
 
 12. WHERE IT RUNS
 - Preview: branch fno-radar-v6
-- Live: branch fno-radar-v5, unchanged
+- Live: branch fno-radar-v5, since 28 Dec 2026
+  with this version. The version before it is
+  commit d1a79fa
 - The preview has its own storage. To see your
   trades there, save a backup on the live site
   (Settings) and load it in the preview.
@@ -237,8 +239,6 @@ THE 12 POINTS
 ==============================================
 WHAT I NEED FROM YOU
 ==============================================
-- Look at the preview. Then say yes, and V6
-  Phase 1 goes to your live site.
 - The free Upstox token, typed by yourself in
   Settings, never here in the chat. Then the
   four open points can be checked.
