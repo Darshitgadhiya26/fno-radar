@@ -27,6 +27,8 @@ export interface Alert { id: string; symbol: string; above: boolean; price: numb
 interface Leg { ltp: number; vol: number; oi: number; prevOi: number; at: number; t: number; today: boolean; odd?: { ltp: number; at: number } | null; book?: Depth | null }
 const EXTRA: [string, string, string][] = [['SENSEX', 'Sensex', 'BSE_INDEX|SENSEX'], ['VIX', 'India VIX', 'NSE_INDEX|India VIX']];
 
+/** Requests in 30 minutes for stocks outside F&O, first loads of the day included. */
+const OTHERS = 460;
 const recent = (a: number[]) => { const n = Date.now(); while (a.length && n - a[0] >= 30 * MIN) a.shift(); return a.length; };
 const each = <T>(f: (k: Kind) => T) => Object.fromEntries(KINDS.map((k) => [k, f(k)])) as Record<Kind, T>;
 /** From the best state of a price to the worst. */
@@ -82,7 +84,7 @@ export class Scanner {
   private next(): Slot | null {
     const now = this.feed.now, m = minuteOf(now), nifty = this.slots.get('NIFTY')!;
     // A candle is complete a few seconds after its end. After 15:30 one last read is enough.
-    const due = !this.marketDay || m < OPEN ? 0 : Math.min(barStart(now - 4000), this.day * DAY + CLOSE * MIN) + 4000, stale = (x: Slot) => x.hist !== null && minuteOf(due) > OPEN && x.at < due - (this.pace(x, m) - 5) * MIN, room = !this.marketDay || m < OPEN - 45 || m >= CLOSE + 10 || (recent(this.spentLoad) + recent(this.spentOther) + Math.max(0, recent(this.spentTrades) - 200) + Math.max(0, recent(this.spentPeek) - 150) < 460 && !(m >= 590 && m < 621)); // 9:50 to 10:20 is kept clear, so the morning leaders are found on time
+    const due = !this.marketDay || m < OPEN ? 0 : Math.min(barStart(now - 4000), this.day * DAY + CLOSE * MIN) + 4000, stale = (x: Slot) => x.hist !== null && minuteOf(due) > OPEN && x.at < due - (this.pace(x, m) - 5) * MIN, room = !this.marketDay || m < OPEN - 45 || m >= CLOSE + 10 || (this.othersUsed < OTHERS && !(m >= 590 && m < 621)); // 9:50 to 10:20 is kept clear, so the morning leaders are found on time
     if (nifty.busy) return null; if (stale(nifty)) return nifty;
     let best: Slot | null = null, top = -Infinity;
     for (const x of this.slots.values()) {
@@ -100,7 +102,13 @@ export class Scanner {
    * with buy and sell calls is open, and 240 stay free for the person and for open paper trades. The other stocks share what is left, and wait when
    * the open trades need more than that.
    */
-  private spentLoad: number[] = []; private spentOther: number[] = []; private spentPeek: number[] = []; private spentTrades: number[] = []; private hot = new Set<string>(); private hotAt = 0;
+  private get othersUsed() { return recent(this.spentLoad) + recent(this.spentOther) + Math.max(0, recent(this.spentTrades) - 200) + Math.max(0, recent(this.spentPeek) + recent(this.spentNifty) - 150); }
+  /** Stocks outside F&O that wait for the request limit, and in how many minutes there is room again. */
+  private get waits() {
+    const n = [...this.slots.values()].filter((x) => !x.hist && !x.st.futKey && !x.st.isIndex && !this.watch.has(x.st.symbol)).length, over = this.othersUsed - OTHERS; if (!n || !this.open || over < 0) return null;
+    const at = [...this.spentLoad, ...this.spentOther].sort((a, b) => a - b)[over]; return { n, minutes: at ? Math.max(1, Math.ceil((at + 30 * MIN - Date.now()) / MIN)) : null };
+  }
+  private spentNifty: number[] = []; private spentLoad: number[] = []; private spentOther: number[] = []; private spentPeek: number[] = []; private spentTrades: number[] = []; private hot = new Set<string>(); private hotAt = 0;
   private pace(x: Slot, m: number) {
     if (m >= CLOSE || (m >= 615 && m < 620) || x.st.isIndex || this.watch.has(x.st.symbol) || this.heat(x) === 100) return 5; if (!x.st.futKey) return 20;
     if (Date.now() - this.hotAt > 10000) {
@@ -202,7 +210,7 @@ export class Scanner {
       failing: xs.filter((x) => x.bad > 0).map((x) => x.st.symbol), gaps: this.open ? seen.filter((x) => (x.st.futKey || x.st.isIndex) && tooMany(this.holes(x))).map((x) => ({ symbol: x.st.symbol, ...this.holes(x) })).sort((a, b) => b.missing - a.missing) : [],
       skew: f.skew, clock: this.clockWarning, used: 1900 - f.gate.left, limit: 2000,
       speed: speed(f.times), refusals: this.refusals, refused: this.refused.slice(0, 10).map((r) => ({ ...r, at: iso(r.at) })), odd: xs.filter((x) => x.odd).map((x) => x.st.symbol), damaged: damaged.n, status: f.status, near: this.nearCount, streamed: this.ticks ? xs.length : 0,
-      diary: [...this.diary.lines].reverse().slice(0, 40).map((l) => ({ ...l, at: iso(l.at) })), tokenEnds: f.token ? tokenEnds(f.token) : null, storage: { text: storage.text, ...this.room },
+      diary: [...this.diary.lines].reverse().slice(0, 40).map((l) => ({ ...l, at: iso(l.at) })), tokenEnds: f.token ? tokenEnds(f.token) : null, storage: { text: storage.text, ...this.room }, waits: this.waits,
     };
   }
 
@@ -237,11 +245,13 @@ export class Scanner {
     while (same()) {
       const now = this.feed.now; for (const n of this.book.tick((key) => this.priceOf(key), now, this.open)) this.report(n.t, n.what); if (this.open && k % 60 === 59) this.book.keep(); if (this.book.waiting && k % 30 === 29) void this.catchUp();
       for (const a of this.alerts) { const x = this.slots.get(a.symbol); if (a.done || !x?.ltp || !this.open || now - x.ltpAt > 10 * MIN) continue; if (a.above ? x.ltp >= a.price : x.ltp <= a.price) { a.done = iso(now); void save('alerts', this.alerts); this.events.push({ title: `${a.symbol} is ${a.above ? 'above' : 'below'} ${a.price}`, text: `Price now ${x.ltp.toFixed(2)}`, symbol: a.symbol }); } }
+      // The Nifty stands in the header and every check before a trade looks at it, so it has 50 reads of its own and never waits behind the others
+      const top = this.slots.get('NIFTY'); if (this.open && !this.ticks && !this.hidden && top?.s && now - top.ltpAt > 40000 && now - top.read > 15000 && !this.peeking.has('NIFTY') && recent(this.spentNifty) < 50) { this.spentNifty.push(Date.now()); void this.peek('NIFTY', 0.4); }
       // Spare requests go to the prices that matter most: indices, running signals and the watchlist
       const on = [...this.slots.values()].filter((x) => x.s && this.onPage(x)), cap = on.length ? 240 : 150;
       if (this.open && !this.ticks && !this.hidden && k % 3 === 0 && recent(this.spentPeek) < Math.max(20, ((Date.now() - this.started) / (30 * MIN)) * cap) && recent(this.spentPeek) < cap) {
         // Two of three go to the cards on the screen, so that their prices are never left behind
-        const first = k % 9 ? on.filter((x) => now - x.read > 15000).sort((a, b) => a.read - b.read)[0] : undefined, hot = first ?? [...this.slots.values()].filter((x) => x.s && now - x.ltpAt > 25000 && (x.st.isIndex || this.watch.has(x.st.symbol) || this.live(x))).sort((a, b) => a.ltpAt - b.ltpAt)[0]; if (hot) { this.spentPeek.push(Date.now()); void this.peek(hot.st.symbol, 0.4); }
+        const first = k % 9 ? on.filter((x) => now - x.read > 15000).sort((a, b) => a.read - b.read)[0] : undefined, hot = first ?? [...this.slots.values()].filter((x) => x.s && x !== top && now - x.ltpAt > 25000 && (x.st.isIndex || this.watch.has(x.st.symbol) || this.live(x))).sort((a, b) => a.ltpAt - b.ltpAt)[0]; if (hot) { this.spentPeek.push(Date.now()); void this.peek(hot.st.symbol, 0.4); }
       }
       if ((this.open ? this.book.open.length : this.foOpen && this.book.open.some((t) => t.kind !== 'STOCK')) && Date.now() - this.tradesAt >= this.tradePace * 1000) void this.readTrades();
       if (k % 3 === 1) this.aim(); if (this.diary.dirty && k % 10 === 0) { this.diary.dirty = false; void save('log1', this.diary.lines); } if (k % 60 === 5) void this.measure();
@@ -288,7 +298,12 @@ export class Scanner {
     this.events.push({ title: `${t.symbol}: ${title}`, text: what === 'half' ? `${t.half ? `Half was closed at ${t.half.px.toFixed(2)}. ` : ''}The stop loss is now at your entry price.` : `Paper trade closed${at}. Result ${rs} after charges.`, symbol: t.symbol, to: 'paper' });
   }
   /** The newest price of one stock, from its one-minute candle. */
-  private async peek(symbol: string, pri = 0) { const x = this.slots.get(symbol); if (!x || (this.ticks && this.feed.now - x.ltpAt < 5000)) return; try { const at = this.feed.now, b = await this.feed.today(x.st.key, pri, 1); if (b.t.length) this.price(x, b.c[b.t.length - 1], tradedBy(b.t[b.t.length - 1], 1, at)); } catch { /* the next look tries again */ } }
+  private peek(symbol: string, pri = 0) {
+    // The same price is never asked for twice at the same time. Someone who waits does not join a request that stands further back in the line
+    const id = pri > 0 ? symbol : symbol + '!', on = this.peeking.get(id); if (on) return on; const p = this.look(symbol, pri).finally(() => this.peeking.delete(id)); this.peeking.set(id, p); return p;
+  }
+  private peeking = new Map<string, Promise<void>>();
+  private async look(symbol: string, pri: number) { const x = this.slots.get(symbol); if (!x || (this.ticks && this.feed.now - x.ltpAt < 5000)) return; try { const at = this.feed.now, b = await this.feed.today(x.st.key, pri, 1); if (b.t.length) this.price(x, b.c[b.t.length - 1], tradedBy(b.t[b.t.length - 1], 1, at)); } catch { /* the next look tries again */ } }
   private priceOf(key: string) { for (const x of this.slots.values()) if (x.st.key === key) return x.ltp || undefined; return this.legs.get(key)?.ltp; }
 
   /** With the token: every quote in one go, for all NSE stocks, and a live stream of trades. */

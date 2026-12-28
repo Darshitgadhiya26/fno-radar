@@ -210,6 +210,13 @@ export function Health() {
           {h.open && !h.failing.length && !h.gaps.length && h.loaded > 0 && (
             <p className="up">No stock failed and no candles are missing.</p>
           )}
+          {h.waits && (
+            <p className="soft sm">
+              {h.waits.n} smaller stock{h.waits.n === 1 ? ' waits' : 's wait'}
+              {h.waits.minutes ? ` about ${h.waits.minutes} minute${h.waits.minutes === 1 ? '' : 's'}` : ''}. Upstox allows 2,000 requests
+              in 30 minutes, and indices, F&O stocks and open paper trades come first.
+            </p>
+          )}
         </section>
         <section className="panel">
           <h3>{h.refusals ? `${h.refusals} strange price${h.refusals === 1 ? ' was' : 's were'} not used` : 'Strange prices'}</h3>

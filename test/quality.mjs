@@ -28,6 +28,69 @@ const make = (more = {}) => {
   return { s, x, go: (t) => (now = t) };
 };
 
+// ---------- Requests
+{
+  const { s, go } = make(),
+    n = s.addSlot({ symbol: 'NIFTY', name: 'Nifty 50', key: 'NSE_INDEX|Nifty 50', futKey: 'n', lot: 65, isIndex: true, expiries: [] });
+  n.s = { n: 1 };
+  n.ltp = 25000;
+  n.ltpAt = n.read = noon - 50000;
+  s.pickLeaders = () => {};
+  s.slots.delete('AAA');
+  s.spentPeek = Array(200).fill(Date.now());
+  s.started = Date.now();
+  const asked = [];
+  s.look = async (w) => {
+    asked.push(w);
+    n.read = n.ltpAt = noon;
+  };
+  let k = 0;
+  await s.clock(() => k++ < 2);
+  check(
+    'Fault 10: the Nifty is read again before it is a minute old, even when the other spare reads are used up',
+    asked.join() === 'NIFTY',
+    asked.join(),
+  );
+  go(noon + 20000);
+  k = 0;
+  await s.clock(() => k++ < 2);
+  check('It is not read more often than needed', asked.length === 1);
+  s.spentNifty = Array(50).fill(Date.now());
+  go(noon + 90000);
+  k = 0;
+  await s.clock(() => k++ < 2);
+  check('It never takes more than 50 of the 2,000 requests in 30 minutes', asked.length === 1);
+}
+{
+  const { s, x } = make();
+  let asked = 0;
+  s.feed.today = async () => {
+    asked++;
+    await new Promise((ok) => setTimeout(ok, 30));
+    return { t: [noon - M], o: [1], h: [1], l: [1], c: [100], v: [1] };
+  };
+  await Promise.all([s.peek('AAA', 0.4), s.peek('AAA', 0.4), s.peek('AAA', 0.4)]);
+  const one = asked;
+  await Promise.all([s.peek('AAA', 0.4), s.peek('AAA')]);
+  check(
+    'The same price is asked for once, and somebody who waits gets a request of their own',
+    one === 1 && asked === 3 && x.ltp === 100,
+    `${one}, ${asked}`,
+  );
+}
+{
+  const { s } = make({ futKey: null });
+  const four = Date.now() - 4 * M;
+  s.spentLoad = Array(464).fill(four);
+  const w = s.waits;
+  s.spentLoad = Array(300).fill(four);
+  check(
+    'Data Health says how many smaller stocks wait for the request limit, and how long',
+    w.n === 1 && w.minutes === 26 && s.waits === null,
+    JSON.stringify(w),
+  );
+}
+
 // ---------- Strange prices
 {
   const { s, x, go } = make();
