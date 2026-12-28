@@ -11,7 +11,7 @@ Settings has a **Design** choice, remembered in the browser:
 
 Each works in dark and light. Screens are written once with the building blocks in `src/design/kit.tsx` (Button, Seg, Num, Pick and so on). `src/design/pro` and `src/design/astryx` each supply their own version of those blocks, so a third design is one more folder.
 
-Where the menu stands (automatic, bottom, left side) and which four pages come first is a choice in Settings too.
+Where the menu stands (automatic, bottom, left side) and which five pages come first is a choice in Settings too.
 
 ## What the tests say
 
@@ -39,6 +39,7 @@ The pages Today, Swing and Long term open only when an Upstox token is saved in 
 ## Where prices come from
 
 - Candles: Upstox public market data, no login needed.
+- How often: open paper trades every 10 seconds (slower with more than two), shares on the pages Today and Swing about every 20 to 80 seconds, all other F&O shares every 5 to 10 minutes. Every price says when it was read. With the token each trade arrives at once.
 - Stock and option lists: the exchange list that Fyers publishes.
 - Optional: a free, read-only Upstox Analytics Token (Settings page) adds tick-by-tick prices, quotes for every stock, company results, owners and news.
 - Ratings of TradingView and Trendlyne are their own widgets in closed frames. Their numbers are not read, saved or mixed into ours.
@@ -58,6 +59,7 @@ The pages Today, Swing and Long term open only when an Upstox token is saved in 
   - `company.ts`: points for a company, buy range, exits and stop loss. `news.ts`: marks headlines by fixed words
   - `desk.ts`: daily prices, company data and the record of every call
   - `insight.ts`: market breadth, sector rotation and stock habits
+  - `paper.ts`: every number of the page Paper trades, worked out from a trade and the newest price. It changes nothing
   - `trades.ts`: paper trades and strategies. `put` is the only way to open one. Swing trades (`swing`) stay open overnight with delivery charges and the full price tied up. After a break `catchUp` reads the missed 5-minute candles before a new price may decide anything
   - `risk.ts`: what a trade can lose, and whether it may be opened
   - `health.ts`: how old a price is and which candles are missing

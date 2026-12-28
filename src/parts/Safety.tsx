@@ -56,6 +56,7 @@ export function TradeCheck({ ask, onDone }: { ask: Ask | null; onDone: (opened: 
       const [name, ...args] = ask!.take;
       await api.call(name, ...args);
       await api.refresh();
+      api.message('Paper trade opened', 'Tap here to see it live under Paper trades.', '', 'paper');
       onDone(true);
     } catch (e) {
       setError(errorText(e));

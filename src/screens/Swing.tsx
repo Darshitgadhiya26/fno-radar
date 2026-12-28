@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { SwingCard, SwingOwn, SwingView, cx, day, keep, price, recall, rupees, signed, useApi } from '../api';
 import { Button, Verdict } from '../design/kit';
 import { useCall } from '../hooks';
-import { Bells, CallLog, IdeaCard, IdeaProps, Locked, Reading, money } from '../parts/Idea';
+import { Bells, CallLog, IdeaCard, IdeaProps, Locked, Reading, money, Reasons } from '../parts/Idea';
+import { PaperNow } from '../parts/Paper';
 import { VERDICT } from '../parts/Parts';
 import { RULES_TEXT } from '../parts/RuleProof';
 import { Ask, TradeCheck } from '../parts/Safety';
@@ -25,7 +26,13 @@ export function Swing() {
   const [full, setFull] = useState<string[]>([]);
   if (!v) return <p className="soft">Loading…</p>;
   if (v.locked) return <Locked what="Swing" />;
-  if (!v.ready) return <Reading v={v} />;
+  if (!v.ready)
+    return (
+      <div className="part c-ideas">
+        <PaperNow kind="swing" />
+        <Reading v={v} />
+      </div>
+    );
   const capital = api.snap!.capital;
   const cut = <T,>(name: string, list: T[], n: number) => (full.includes(name) ? list : list.slice(0, n));
   const more = (name: string, list: unknown[], n: number) =>
@@ -105,7 +112,7 @@ export function Swing() {
         }
       >
         {c.taken ? (
-          <span className="soft sm">Paper trade is open</span>
+          <a href="#/paper">Your paper trade is open</a>
         ) : (
           c.step === 'Enter now' && (
             <Button kind={c.dir > 0 ? 'buy' : 'sell'} onClick={() => setAsk({ check: ['checkSwing', c.id], take: ['takeSwing', c.id] })}>
@@ -117,28 +124,15 @@ export function Swing() {
       </IdeaCard>
     );
   };
-  /** The person's own paper trade: the same card, with the stop where it is now and the result in rupees. */
+  /** What the person reads under Details of an own swing trade. */
   const mine = (t: SwingOwn) => (
-    <IdeaCard
-      key={t.id}
-      {...t}
-      step={{ text: t.half ? 'Exit 1 reached' : 'Running', tone: 'good' }}
-      whole={t.kind !== 'STOCK'}
-      lo={t.entry}
-      hi={t.entry}
-      pct={t.now}
-      news={news(t.news)}
-      size={
-        <p>
-          {t.kind === 'STOCK' ? `${t.qty.toLocaleString('en-IN')} share${t.qty === 1 ? '' : 's'}` : 'One lot'} since {day(t.since)}:{' '}
-          <b className={cx(t.pnl > 0 && 'up', t.pnl < 0 && 'dn')}>{rupees(t.pnl)}</b> after charges. It closes by itself on {day(t.until)}{' '}
-          at the latest.
-        </p>
-      }
-    >
-      <Button href="#/trades">Open the Journal</Button>
-      <Bells symbol={t.symbol} at={t.half ? [t.x2, t.stop] : [t.x1, t.x2, t.stop]} />
-    </IdeaCard>
+    <>
+      <p>
+        {t.label}. {t.verdict === 'loses' ? 'Checks that fit' : 'Rating'} <b>{t.rating}</b> of 100.
+      </p>
+      {news(t.news)}
+      <Reasons facts={t.facts} symbol={t.symbol} />
+    </>
   );
   const n = v.buys.length + v.sells.length;
   const rules = Object.keys(v.proof.verdicts) as `${Rule}-${Side}`[];
@@ -189,12 +183,13 @@ export function Swing() {
           </p>
         )}
       </div>
-      {v.own.length > 0 && (
-        <section className="group">
-          <h3>Your swing paper trades</h3>
-          <div className="cards">{v.own.map(mine)}</div>
-        </section>
-      )}
+      <PaperNow
+        kind="swing"
+        more={(t) => {
+          const own = v.own.find((x) => x.id === t.id);
+          return own && mine(own);
+        }}
+      />
       {v.buys.length > 0 && (
         <section className="group">
           <h3>Buy</h3>

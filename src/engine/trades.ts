@@ -30,8 +30,8 @@ const cents = (v: number) => Math.round(v * 100) / 100;
 export function result(t: Trade, perOrder = 20) { let gross = 0, charges = 0, slip = 0; for (const [seg, buy, sell] of sides(t)) { gross += sell - buy; charges += t.swing && seg === 'STOCK' ? deliveryBill(buy, sell, perOrder) : bill(seg, buy, sell, perOrder).total; slip += slippage(seg, buy, sell); } return { gross: cents(gross), charges: cents(charges), slip: cents(slip), pnl: cents(gross - charges - slip) }; }
 export const stockQty = (s: Rules, entry: number, risk: number, used = 0) => sharesFor((s.capital * s.riskPct) / 100, s.capital - used, s.brokerage, entry, risk);
 /** What an open trade can still lose by plan. For trades saved by an older version it is worked out from their stop. */
-const riskOf = (t: Trade) => t.risk ?? (t.legs ? (t.stop > 0 ? t.stop : Math.max(0, -(bounds(t.legs).worst ?? -1e9))) : t.kind === 'OPT' ? t.entry * t.qty : Math.abs(t.entry - t.stop) * t.qty);
-const marginOf = (t: Trade) => t.margin ?? (t.legs ? 0 : t.kind === 'OPT' ? t.entry * t.qty : t.entry * t.qty * MARGIN.share);
+export const riskOf = (t: Trade) => t.risk ?? (t.legs ? (t.stop > 0 ? t.stop : Math.max(0, -(bounds(t.legs).worst ?? -1e9))) : t.kind === 'OPT' ? t.entry * t.qty : Math.abs(t.entry - t.stop) * t.qty);
+export const marginOf = (t: Trade) => t.margin ?? (t.legs ? 0 : t.kind === 'OPT' ? t.entry * t.qty : t.entry * t.qty * MARGIN.share);
 const sameLegs = (a: { strike: number; call: boolean; dir: number }[], b: typeof a) => { const k = (l: typeof a) => l.map((x) => [x.strike, x.call, x.dir].join()).sort().join(';'); return k(a) === k(b); };
 
 /** Exit 1 of a trade with two exits. A single share or one lot cannot be halved, so then only the stop moves. */
@@ -90,16 +90,17 @@ export class TradeBook {
 
   /** Trades whose missed candles are not read yet. Until then the newest price must not decide anything: the stop may have been hit before it. */
   private behind = new Set<string>(); private busy = false;
-  get waiting() { return this.behind.size > 0; }
+  get waiting() { return this.behind.size > 0; } isBehind(id: string) { return this.behind.has(id); }
   /** `trading` is false on holidays and outside market hours. Then nothing happens to a swing trade. */
-  tick(price: (key: string) => number | undefined, now: number, trading = isOpen(now)) {
-    let changed = false;
+  /** Returns what happened: trades that ended, and trades that reached exit 1. */
+  tick(price: (key: string) => number | undefined, now: number, trading = isOpen(now)): { t: Trade; what: 'half' | Trade['status'] }[] {
+    let changed = false; const news: { t: Trade; what: 'half' | Trade['status'] }[] = [];
     for (const t of this.open) {
       let why: Trade['status'] | null = null; if (this.behind.has(t.id)) continue;
       if (t.swing) {
         const u = price(t.underKey), w = t.swing; if (!trading || u === undefined || dayOf(now) > w.until) continue; // catchUp settles what is over
         if (jumped(w.last, u)) why = 'Split'; else {
-          t.ltp = price(t.key) ?? t.ltp; w.last = u; if (atHalf(t, u)) { bookHalf(t, now); changed = true; }
+          t.ltp = price(t.key) ?? t.ltp; w.last = u; if (atHalf(t, u)) { bookHalf(t, now); changed = true; news.push({ t, what: 'half' }); }
           why = dayOf(now) === w.until && minuteOf(now) >= SQUARE_OFF ? 'Time' : t.dir * (u - t.stop) <= 0 ? 'Stop' : t.dir * (u - t.target) >= 0 ? 'Target' : null;
         }
       } else if (t.legs) {
@@ -107,12 +108,12 @@ export class TradeBook {
         why = over ? 'Time' : t.stop > 0 && p <= -t.stop ? 'Stop' : t.target > 0 && p >= t.target ? 'Target' : null;
       } else {
         t.ltp = price(t.key) ?? t.ltp; const u = price(t.underKey);
-        if (u !== undefined && dayOf(now) === dayOf(t.opened) && minuteOf(now) < SQUARE_OFF && atHalf(t, u)) { bookHalf(t, now); changed = true; }
+        if (u !== undefined && dayOf(now) === dayOf(t.opened) && minuteOf(now) < SQUARE_OFF && atHalf(t, u)) { bookHalf(t, now); changed = true; news.push({ t, what: 'half' }); }
         why = dayOf(now) > dayOf(t.opened) || minuteOf(now) >= SQUARE_OFF ? 'Time' : u === undefined ? null : t.dir * (u - t.stop) <= 0 ? 'Stop' : t.dir * (u - t.target) >= 0 ? 'Target' : null;
       }
-      if (why) { t.status = why; t.closed = now; changed = true; }
+      if (why) { t.status = why; t.closed = now; changed = true; news.push({ t, what: why }); }
     }
-    if (changed) this.save();
+    if (changed) this.save(); return news;
   }
 
   /** Keeps the newest prices of swing trades, for the next time the page opens. */

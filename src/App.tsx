@@ -11,6 +11,7 @@ import { Learn } from './screens/Learn';
 import { Long } from './screens/Long';
 import { OiPage } from './screens/Oi';
 import { Options } from './screens/Options';
+import { Paper } from './screens/Paper';
 import { Practice } from './screens/Practice';
 import { Proof } from './screens/Proof';
 import { Risk } from './screens/Risk';
@@ -29,6 +30,7 @@ const SCREENS: Record<Page, ComponentType> = {
   today: Today,
   swing: Swing,
   long: Long,
+  paper: Paper,
   signals: Signals,
   stocks: Stocks,
   stock: Stock,

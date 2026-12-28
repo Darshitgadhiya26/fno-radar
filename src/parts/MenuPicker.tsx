@@ -31,7 +31,7 @@ function Preview({ at }: { at: Menu }) {
   );
 }
 
-/** Where the menu stands, and which four pages are always one tap away. */
+/** Where the menu stands, and which five pages are always one tap away. */
 export function MenuPicker() {
   const api = useApi();
   const usual = FIRST.every((p, i) => api.dock[i] === p);
@@ -61,7 +61,7 @@ export function MenuPicker() {
         ))}
       </div>
       <p>
-        <b>Four pages in the menu.</b> Every other page is under More.
+        <b>Five pages in the menu.</b> Every other page is under More.
       </p>
       <div className="four">
         {api.dock.map((p, i) => (
@@ -75,7 +75,7 @@ export function MenuPicker() {
         ))}
         {!usual && (
           <Button kind="link" onClick={() => api.setMenu({ dock: FIRST })}>
-            Back to the usual four
+            Back to the usual five
           </Button>
         )}
       </div>

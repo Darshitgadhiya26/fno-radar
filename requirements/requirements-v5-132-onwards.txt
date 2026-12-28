@@ -1,5 +1,5 @@
 FNO RADAR V5 - TODAY, SWING, LONG TERM
-Requirements 132 to 221 - 26 Dec 2026
+Requirements 132 to 233 - 28 Dec 2026
 
 YOUR WORDS
 1. Shares to buy and sell today, with a clear
@@ -15,6 +15,8 @@ YOUR WORDS
    finance master.
 7. Swing gets the features of Today. The
    Vercel login is on again.
+8. A tab for paper trades with all details,
+   and how old each price is.
 
 CRITICAL = safety first
 HIGH = main work
@@ -26,7 +28,7 @@ WAIT  = needs something from you
 LATER = not built yet
 RULE  = must stay true all the time
 
-Total 90: DONE 76, PART 5, WAIT 1, LATER 4,
+Total 102: DONE 88, PART 5, WAIT 1, LATER 4,
 RULE 4
 
 WHAT THE TESTS SAID (most important)
@@ -266,6 +268,50 @@ V. SWING TAB (few days to 6 weeks)
      price 1 could be closed wrongly when the
      page was opened again
 
+V2. PAPER TRADES TAB (28 Dec 2026)
+222. HIGH - DONE - New tab Paper trades in the
+     menu, with the number of running trades
+     beside its name. The menu now holds five
+     pages
+223. HIGH - DONE - Each running trade on its
+     own card: result in rupees after charges,
+     price now, change since the entry, chart
+     since the entry, stop loss, entry, both
+     exits and how far away they are
+224. CRITICAL - DONE - Every price says Live,
+     Delayed or Old, and how many seconds ago
+     it was refreshed. The number counts by
+     itself
+225. HIGH - DONE - The page says how often
+     prices refresh and when the next refresh
+     comes. Button Refresh now
+226. HIGH - DONE - Details of each trade:
+     opened when and from which signal, value,
+     money tied up, charges, slippage, highest
+     and lowest since the entry, today open,
+     high, low, yesterday close, volume, time
+     of the last trade
+227. HIGH - DONE - What you win or lose if the
+     stop loss or exit 2 is hit, after charges
+228. HIGH - DONE - On top: total of today,
+     running, closed, money in use, what can
+     still be lost, trades opened today
+229. HIGH - DONE - Closed today: how each
+     trade ended, when, at what price and with
+     what result
+230. HIGH - DONE - Your paper trades stand at
+     the top of Today and Swing too, with the
+     same card
+231. HIGH - DONE - Prices on the cards of
+     Today and Swing are read more often while
+     the page is open. Before, they could be 5
+     to 10 minutes old
+232. MEDIUM - DONE - Message when a trade
+     opens, reaches exit 1 or ends. A tap
+     opens Paper trades
+233. MEDIUM - DONE - Close trade asks once
+     more before it closes
+
 W. RATINGS FROM OTHER WEBSITES
 185. HIGH - DONE - On every card and on every
      share page, one tap shows the rating of
@@ -290,7 +336,7 @@ X. MENU
      where the menu stands: Automatic, At the
      bottom, On the left side. For phone and
      computer
-191. HIGH - DONE - You choose the four pages
+191. HIGH - DONE - You choose the five pages
      that are always in the menu. The rest is
      under More. Nothing is removed
 192. MEDIUM - DONE - Both choices are

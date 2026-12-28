@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { Page, clock, day, useApi } from '../api';
 import type { IconName } from '../parts/icons';
 
-const T = (id: Page & IconName, name: string) => ({ id, name });
+/** `short` is for the bar at the bottom of a phone. */
+const T = (id: Page & IconName, name: string, short = name) => ({ id, name, short });
 
 export const GROUPS = [
   {
@@ -12,6 +13,7 @@ export const GROUPS = [
       T('today', 'Today'),
       T('swing', 'Swing'),
       T('long', 'Long term'),
+      T('paper', 'Paper trades', 'Paper'),
       T('signals', 'Signals'),
       T('stocks', 'Stocks'),
       T('options', 'Options'),
@@ -51,12 +53,14 @@ export function useNav() {
       snap ? snap.setups.filter((x) => (x.state === 'Ready' || x.state === 'Running') && snap.kinds[x.kind].verdict !== 'loses').length : 0,
     [snap],
   );
+  /** Small numbers beside a page name: signals and paper trades that run now. */
+  const counts: Partial<Record<Page, number>> = { signals: running, paper: snap?.day.open ?? 0 };
   const state = !snap
     ? 'Starting'
     : snap.open
       ? `Open, ${clock(snap.now)}`
       : `${snap.why ? snap.why + ', c' : 'C'}losed. Opens ${day(snap.next, true)}, ${clock(snap.next)}`;
-  return { menu, first, rest, here, strip, running, state, open: !!snap?.open, fresh: snap?.open ? snap.fresh : null };
+  return { menu, first, rest, here, strip, counts, state, open: !!snap?.open, fresh: snap?.open ? snap.fresh : null };
 }
 /** Puts the cursor in the search box of the top bar. */
 export function focusSearch() {

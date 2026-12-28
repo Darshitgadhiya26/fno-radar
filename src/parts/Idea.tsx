@@ -1,6 +1,8 @@
 import { ReactNode, useState } from 'react';
 import { CallBook, clock, cx, day, errorText, price, rupees, signed, useApi } from '../api';
 import { Button, Verdict } from '../design/kit';
+import type { Seen } from '../engine/health';
+import { Age } from './Paper';
 import { VERDICT } from './Parts';
 import './Idea.css';
 
@@ -18,6 +20,8 @@ export interface IdeaProps {
   x2: number;
   stop: number;
   ltp: number;
+  /** When that price was read. */
+  seen?: Seen | null;
   /** Gain since the entry price, in percent. */
   pct?: number | null;
   rating: number;
@@ -58,8 +62,6 @@ function Track({ p }: { p: IdeaProps }) {
 export function IdeaCard(p: IdeaProps) {
   const [open, setOpen] = useState(false);
   const buy = p.dir > 0;
-  const good = p.facts.filter((f) => f.side > 0);
-  const poor = p.facts.filter((f) => f.side < 0);
   return (
     <article className={cx('part c-idea', buy ? 'buy' : 'sell')} aria-label={`${buy ? 'Buy' : 'Sell'} ${p.symbol}`}>
       <header>
@@ -95,6 +97,7 @@ export function IdeaCard(p: IdeaProps) {
       <p className="now">
         Now <b>{price(p.ltp)}</b>
         {p.pct !== undefined && p.pct !== null && <span className={cx(p.pct > 0 && 'up', p.pct < 0 && 'dn')}> {signed(p.pct, 1)}%</span>}
+        <Age of={p.seen} />
         <span className="rate">
           {p.verdict === 'loses' ? 'Checks that fit' : 'Rating'} <b>{p.rating}</b>/100
           {p.verdict !== 'loses' && `, ${rateWord(p.rating, p.dir)}`}
@@ -116,20 +119,31 @@ export function IdeaCard(p: IdeaProps) {
         </Button>
       </div>
       {open && (
-        <div className="why">
-          <div>
-            <h4>For it</h4>
-            <ul className="good">{good.length ? good.map((f) => <li key={f.text}>{f.text}</li>) : <li>Nothing clear</li>}</ul>
-          </div>
-          <div>
-            <h4>Against it</h4>
-            <ul className="poor">{poor.length ? poor.map((f) => <li key={f.text}>{f.text}</li>) : <li>Nothing clear</li>}</ul>
-          </div>
+        <Reasons facts={p.facts} symbol={p.symbol}>
           {p.more}
-          <Outside symbol={p.symbol} />
-        </div>
+        </Reasons>
       )}
     </article>
+  );
+}
+
+/** What speaks for a call and what against it, and the ratings of other sites. */
+export function Reasons({ facts, symbol, children }: { facts: IdeaProps['facts']; symbol: string; children?: ReactNode }) {
+  const good = facts.filter((f) => f.side > 0);
+  const poor = facts.filter((f) => f.side < 0);
+  return (
+    <div className="part c-why">
+      <div>
+        <h4>For it</h4>
+        <ul className="good">{good.length ? good.map((f) => <li key={f.text}>{f.text}</li>) : <li>Nothing clear</li>}</ul>
+      </div>
+      <div>
+        <h4>Against it</h4>
+        <ul className="poor">{poor.length ? poor.map((f) => <li key={f.text}>{f.text}</li>) : <li>Nothing clear</li>}</ul>
+      </div>
+      {children}
+      <Outside symbol={symbol} />
+    </div>
   );
 }
 

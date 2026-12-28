@@ -556,9 +556,26 @@
   font-weight: 500;
 }
 
-@media (max-width: 1240px) {
+@media (max-width: 1420px) {
   .ax-end .c-find {
-    width: 200px;
+    width: 210px;
+  }
+}
+@media (max-width: 1320px) {
+  .ax-end .c-find {
+    width: 150px;
+  }
+  .ax-tabs .astryx-tab {
+    padding-inline: 8px !important;
+  }
+}
+@media (max-width: 1160px) {
+  .ax-end .c-find {
+    width: 110px;
+  }
+  .ax-tabs .astryx-tab {
+    padding-inline: 5px !important;
+    font-size: 15px !important;
   }
 }
 @media (max-width: 1080px) {
@@ -793,5 +810,19 @@
   }
   .ax.m-side .ax-toasts {
     width: calc(100vw - 94px);
+  }
+}
+/* Six pages side by side on a phone, without scrolling */
+@media (max-width: 480px) {
+  .ax-dock .astryx-tab {
+    padding-inline: 3px !important;
+    font-size: 13.5px !important;
+  }
+  .ax-dock .astryx-tab span {
+    font-size: inherit !important;
+  }
+  .ax-dock .ax-count {
+    padding: 0 4px;
+    margin-left: -3px;
   }
 }

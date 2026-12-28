@@ -154,14 +154,25 @@
     gap: 8px 12px;
     align-items: center;
   }
-  :scope .why {
+  @media (max-width: 480px) {
+    :scope {
+      padding: 12px;
+    }
+    :scope .rate {
+      margin-left: 0;
+      flex: 1 0 100%;
+    }
+  }
+}
+@scope (.c-why) to (:scope .part > *) {
+  :scope {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px 18px;
     border-top: 1px solid var(--line);
     padding-top: 12px;
   }
-  :scope .why > :not(div) {
+  :scope > :not(div) {
     grid-column: 1 / -1;
   }
   :scope h4 {
@@ -196,14 +207,7 @@
   }
   @media (max-width: 480px) {
     :scope {
-      padding: 12px;
-    }
-    :scope .why {
       grid-template-columns: minmax(0, 1fr);
-    }
-    :scope .rate {
-      margin-left: 0;
-      flex: 1 0 100%;
     }
   }
 }

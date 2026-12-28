@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api, errorText } from './api';
 
 /** Runs now and then again every few milliseconds, for as long as the screen is open. */
@@ -12,6 +12,28 @@ export function useEvery(work: () => void, ms: number, deps: unknown[] = []) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ms, ...deps]);
 }
+
+// One timer for every clock on the page
+const watchers = new Set<() => void>();
+let beat = 0;
+const indian = () => Date.now() + 330 * 60000;
+let moment = indian();
+function join(f: () => void) {
+  watchers.add(f);
+  moment = indian();
+  beat ||= window.setInterval(() => {
+    moment = indian();
+    watchers.forEach((w) => w());
+  }, 1000);
+  return () => {
+    watchers.delete(f);
+    if (watchers.size) return;
+    clearInterval(beat);
+    beat = 0;
+  };
+}
+/** The time in India in ms, counted the way the engine counts it. Draws again every second. */
+export const useNow = () => useSyncExternalStore(join, () => moment);
 
 /** One engine call whose answer stays fresh while the screen is open. An old answer never replaces a newer one. */
 export function useCall<T>(name: string, args: unknown[] = [], ms = 0) {

@@ -13,6 +13,8 @@ export function freshness(now: number, open: boolean, at: number): Fresh {
   return at > 0 && age <= LIVE ? 'live' : at > 0 && age <= DELAYED ? 'delayed' : 'old';
 }
 
+/** When a price was last read by this site, and when its trade happened. Indian clock in ms, 0 when it never was. */
+export interface Seen { read: number; traded: number; fresh: Fresh }
 /** A candle only says that its last trade came before it ended. A candle still being made was read just now. */
 export const tradedBy = (start: number, minutes: number, now: number) => Math.min(now, start + minutes * MIN);
 

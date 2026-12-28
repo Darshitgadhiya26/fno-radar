@@ -156,7 +156,7 @@
   }
   :scope .phone {
     display: none;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     position: fixed;
     inset: auto 0 0;
     z-index: 70;
@@ -178,6 +178,26 @@
     gap: 2px;
     font-size: 0.84rem;
     position: relative;
+  }
+  :scope .phone > a > b {
+    position: absolute;
+    top: 5px;
+    left: calc(50% + 6px);
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--brand);
+    color: #16120a;
+    font-size: 0.75rem;
+    line-height: 18px;
+    text-align: center;
+  }
+  @media (max-width: 420px) {
+    :scope .phone > a,
+    :scope .phone > button:not(.veil) {
+      font-size: 0.76rem;
+      white-space: nowrap;
+    }
   }
   :scope .phone > [aria-current],
   :scope .phone > .cur,

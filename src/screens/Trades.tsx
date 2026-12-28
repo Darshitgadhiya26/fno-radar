@@ -230,6 +230,9 @@ export function Trades() {
       {open.length > 0 && (
         <section className="panel">
           <h3>Running now</h3>
+          <p className="soft">
+            Live prices, charts and all details are under <a href="#/paper">Paper trades</a>.
+          </p>
           <div className="wrap">
             <table>
               <thead>

@@ -12,7 +12,7 @@ import './Frame.css';
 export function Frame({ children }: { children: ReactNode }) {
   const api = useApi();
   const s = api.snap;
-  const { menu, first, rest, here, strip, running, state, open, fresh } = useNav();
+  const { menu, first, rest, here, strip, counts, state, open, fresh } = useNav();
   const [more, setMore] = useState(false);
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -50,7 +50,7 @@ export function Frame({ children }: { children: ReactNode }) {
                 <a key={t.id} href={'#/' + t.id} aria-current={here === t.id ? 'page' : undefined} title={t.name}>
                   <Ico n={t.id} />
                   <span>{t.name}</span>
-                  {t.id === 'signals' && running > 0 && <b aria-label={running + ' running'}>{running}</b>}
+                  {!!counts[t.id] && <b aria-label={counts[t.id] + ' running'}>{counts[t.id]}</b>}
                 </a>
               ))}
             </div>
@@ -133,7 +133,8 @@ export function Frame({ children }: { children: ReactNode }) {
         {first.map((t) => (
           <a key={t.id} href={'#/' + t.id} aria-current={here === t.id ? 'page' : undefined} onClick={() => setMore(false)}>
             <Ico n={t.id} s={22} />
-            {t.name}
+            {t.short}
+            {!!counts[t.id] && t.id === 'paper' && <b aria-label={counts[t.id] + ' running'}>{counts[t.id]}</b>}
           </a>
         ))}
         <button className={cx(rest.some((t) => t.id === here) && 'cur')} aria-expanded={more} onClick={() => setMore(!more)}>
@@ -144,7 +145,10 @@ export function Frame({ children }: { children: ReactNode }) {
       <div className="toasts" aria-live="assertive">
         {api.toasts.map((t) => (
           <div key={t.id}>
-            <a href={t.symbol ? '#/stock/' + encodeURIComponent(t.symbol) : '#/signals'} onClick={() => api.drop(t.id)}>
+            <a
+              href={t.to ? '#/' + t.to : t.symbol ? '#/stock/' + encodeURIComponent(t.symbol) : '#/signals'}
+              onClick={() => api.drop(t.id)}
+            >
               <b>{t.title}</b>
               <span>{t.text}</span>
             </a>

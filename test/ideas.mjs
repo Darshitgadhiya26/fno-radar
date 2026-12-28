@@ -2,7 +2,21 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
-const names = ['core', 'proof', 'swing', 'swing-proof', 'today', 'today-proof', 'company', 'news', 'charges', 'risk', 'trades', 'signals'];
+const names = [
+  'core',
+  'proof',
+  'swing',
+  'swing-proof',
+  'today',
+  'today-proof',
+  'company',
+  'news',
+  'charges',
+  'risk',
+  'trades',
+  'signals',
+  'paper',
+];
 const out = await build({
   stdin: { contents: names.map((f) => `export * from '../src/engine/${f}';`).join(''), resolveDir: 'test', loader: 'ts' },
   bundle: true,
@@ -456,6 +470,72 @@ await day1.catchUp(past(at(11, 30), (d, q) => (q < 655 ? [100, 100.5, 99, 100] :
 check(
   'Paper trade: opening the page again after exit 1 does not close it for an older price',
   day1.list[0].status === 'Open' && day1.list[0].half?.qty === 50,
+);
+
+// ---------- The page Paper trades
+const fresh1 = { read: at(11, 0), traded: at(11, 0), fresh: 'live' };
+const bars1 = E.pack(
+  Array.from({ length: 21 }, (_, i) => [
+    D0 * E.DAY + (555 + 5 * i) * E.MIN,
+    100,
+    i === 20 ? 103 : 101,
+    i === 18 ? 98.5 : 99.5,
+    100 + i / 10,
+    1000,
+    0,
+  ]),
+);
+const share1 = { name: 'X Ltd', bars: bars1, ltp: 102, prev: 99, vol: 21000, seen: fresh1 };
+const pb = new E.TradeBook();
+pb.put(order, { key: 'k', underKey: 'k', setup: 'Morning leader', x1: 104 }, at(10, 20), RULES1);
+pb.list[0].ltp = 102;
+const d1 = E.detail(pb.list[0], share1, null, at(11, 0), 20, false);
+const q1 = order.qty;
+check(
+  'Paper trades: result, move and distances',
+  near(d1.gross, 2 * q1) &&
+    d1.move === 2 &&
+    near(d1.toStop, (order.stop / 102 - 1) * 100, 0.01) &&
+    near(d1.toX1, (104 / 102 - 1) * 100, 0.01) &&
+    near(d1.chg, (102 / 99 - 1) * 100, 0.01),
+  `₹${d1.gross} before, ₹${d1.pnl} after charges`,
+);
+const bh = (px, q) => (px - 100) * q - E.bill('STOCK', 100 * q, px * q, 20).total - E.slippage('STOCK', 100 * q, px * q);
+const hq = Math.floor(q1 / 2);
+check(
+  'Paper trades: the result at the stop, and at exit 2 with half sold at exit 1',
+  near(d1.atStop, bh(order.stop, q1), 0.03) && near(d1.atTarget, bh(104, hq) + bh(order.target, q1 - hq), 0.03),
+  `₹${d1.atStop} and ₹${d1.atTarget}`,
+);
+check(
+  'Paper trades: highest and lowest count only after the entry, the line starts in the morning and ends now',
+  d1.hi === 103 && d1.lo === 98.5 && d1.line.length === 22 && d1.line.at(-1) === 102 && d1.open === 13 && d1.day.high === 103,
+);
+check(
+  'Paper trades: a trade of the day says when it closes',
+  d1.style === 'day' && d1.left === (15.25 - 11) * 3600000 && d1.until === null,
+);
+pb.tick(() => 104.5, at(11, 5));
+const d2 = E.detail(pb.list[0], { ...share1, ltp: 104.5 }, null, at(11, 6), 20, false);
+check(
+  'Paper trades: after exit 1 the stop is the entry price and nothing is left to lose by plan',
+  d2.safe && d2.stop === 100 && d2.risk === 0 && d2.toX1 === null && d2.half.qty === hq,
+);
+const told = pb.tick(() => 99.9, at(11, 7));
+const e1 = E.ended(pb.list[0], 20);
+check(
+  'Paper trades: the end of a trade is told once, with its real reason',
+  told.length === 1 && told[0].what === 'Stop' && pb.tick(() => 99, at(11, 8)).length === 0 && e1.safe && e1.lasted === 47 * 60000,
+);
+const df = E.detail(fb.list[0], { ...share1, ltp: 100.1 }, fresh1, at(11, 0), 20, false);
+check('Paper trades: for a future the levels start from the price of the share', df.from === 100 && df.entry === 100.8 && df.used > 0);
+check('Paper trades: what an option will be worth is not guessed', E.resultAt({ ...pb.list[0], kind: 'OPT' }, 100, 96, 20) === null);
+let slowest = 0;
+for (let n = 1; n <= 40; n++) slowest = Math.max(slowest, (n * 1800) / E.paceOf(n));
+check(
+  'Paper trades: reading the open trades never uses more than 540 of 2000 requests in 30 minutes',
+  slowest <= 540,
+  `${Math.round(slowest)} at most`,
 );
 
 // ---------- Shares to watch on the Swing page

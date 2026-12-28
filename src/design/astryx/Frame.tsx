@@ -9,7 +9,7 @@ import library from '@astryxdesign/core/astryx.css?inline';
 import reset from '@astryxdesign/core/reset.css?inline';
 import { Theme } from '@astryxdesign/core/theme';
 import { ReactNode, useInsertionEffect, useState } from 'react';
-import { cx, price, signed, useApi } from '../../api';
+import { Page, cx, price, signed, useApi } from '../../api';
 import { Find } from '../../parts/Find';
 import { Flash, Ico } from '../../parts/Parts';
 import { Tag } from '../../parts/Safety';
@@ -32,12 +32,12 @@ function useLibrary() {
 export function Frame({ children }: { children: ReactNode }) {
   useLibrary();
   const api = useApi();
-  const { menu, first, rest, here, strip, running, state, open, fresh } = useNav();
+  const { menu, first, rest, here, strip, counts, state, open, fresh } = useNav();
   const [more, setMore] = useState(false);
   const [watch, setWatch] = useState(false);
   const ready = api.snap?.phase === 'ready';
   const [main, analyse, you] = GROUPS;
-  const badge = (id: string) => (id === 'signals' && running > 0 ? <span className="ax-count">{running}</span> : undefined);
+  const badge = (id: Page) => (counts[id] ? <span className="ax-count">{counts[id]}</span> : undefined);
   const visit = (id: string) => {
     setMore(false);
     location.hash = '#/' + id;
@@ -67,7 +67,7 @@ export function Frame({ children }: { children: ReactNode }) {
               {first.map((t) => (
                 <a key={t.id} href={'#/' + t.id} aria-current={here === t.id ? 'page' : undefined}>
                   <Ico n={t.id} s={22} />
-                  {t.name}
+                  {t.short}
                 </a>
               ))}
               <button className={cx(rest.some((t) => t.id === here) && 'cur')} aria-expanded={more} onClick={() => setMore(true)}>
@@ -90,7 +90,7 @@ export function Frame({ children }: { children: ReactNode }) {
                   <div className="ax-tabs">
                     <TabList value={here} onChange={visit}>
                       {main.tabs.map((t) => (
-                        <Tab key={t.id} value={t.id} label={t.name} href={'#/' + t.id} endContent={badge(t.id)} />
+                        <Tab key={t.id} value={t.id} label={t.short} href={'#/' + t.id} endContent={badge(t.id)} />
                       ))}
                       <TabMenu label={analyse.name} options={analyse.tabs.map((t) => ({ value: t.id, label: t.name }))} />
                       <TabMenu label={you.name} options={you.tabs.map((t) => ({ value: t.id, label: t.name }))} />
@@ -152,7 +152,7 @@ export function Frame({ children }: { children: ReactNode }) {
             onChange={(v) => (v === 'more' ? setMore(true) : visit(v))}
           >
             {first.map((t) => (
-              <Tab key={t.id} value={t.id} label={t.name} href={'#/' + t.id} />
+              <Tab key={t.id} value={t.id} label={t.short} href={'#/' + t.id} endContent={t.id === 'paper' ? badge(t.id) : undefined} />
             ))}
             <Tab value="more" label="More" />
           </TabList>
@@ -193,7 +193,10 @@ export function Frame({ children }: { children: ReactNode }) {
         <div className="ax-toasts" aria-live="assertive">
           {api.toasts.map((t) => (
             <div key={t.id}>
-              <a href={t.symbol ? '#/stock/' + encodeURIComponent(t.symbol) : '#/signals'} onClick={() => api.drop(t.id)}>
+              <a
+                href={t.to ? '#/' + t.to : t.symbol ? '#/stock/' + encodeURIComponent(t.symbol) : '#/signals'}
+                onClick={() => api.drop(t.id)}
+              >
                 <b>{t.title}</b>
                 <span>{t.text}</span>
               </a>

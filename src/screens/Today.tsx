@@ -3,7 +3,8 @@ import { TodayCard, TodayView, clock, cx, day, keep, price, recall, rupees, sign
 import { Button } from '../design/kit';
 import { onTick } from '../engine/today';
 import { useCall } from '../hooks';
-import { Bells, CallLog, IdeaCard, IdeaProps, Locked, money } from '../parts/Idea';
+import { Bells, CallLog, IdeaCard, IdeaProps, Locked, Reasons, money } from '../parts/Idea';
+import { PaperNow } from '../parts/Paper';
 import { Ask, TradeCheck } from '../parts/Safety';
 import './Ideas.css';
 
@@ -144,13 +145,19 @@ export function Today() {
           </>
         )}
       </div>
+      <PaperNow
+        kind="day"
+        more={(t) => {
+          const c = v.running.find((x) => x.id === t.setupId);
+          return c && <Reasons facts={c.facts} symbol={c.symbol} />;
+        }}
+      />
       {!off && (live > 0 || v.open) && (
         <div className="two">
           {list('Buy', v.buys, 'Nothing to buy right now.')}
           {list('Sell, and buy back by 15:15', v.sells, 'Nothing to sell right now.')}
         </div>
       )}
-      {list('Your running paper trades from here', v.running)}
       {v.watch.length > 0 && (
         <section className="panel">
           <h3>Shares to watch next</h3>

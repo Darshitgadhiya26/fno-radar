@@ -24,6 +24,7 @@ import {
 } from './swing';
 import { SWING_PROOF } from './swing-proof';
 import { Fact, onTick, ratingOf } from './today';
+import type { Seen } from './health';
 import type { Trade } from './trades';
 
 /** What the desk needs from the scanner. */
@@ -35,7 +36,7 @@ export interface Host {
   nifty: () => Stock | null;
   now: () => number;
   open: () => boolean;
-  quote: (symbol: string) => { ltp: number; at: number } | null;
+  quote: (symbol: string) => { ltp: number; at: number; seen: Seen } | null;
   /** Today's finished candle as [time, open, high, low, close, volume], once the session is over. */
   finished: (symbol: string) => number[] | null;
   nextDay: (day: number) => number;
@@ -457,6 +458,7 @@ export class Desk {
         since: x.entryDay ? isoDay(x.entryDay) : null,
         until: PLAN[x.rule].days,
         ltp: r2(ltp),
+        seen: q?.seen ?? null,
         now: r2(x.dir * (ltp / from - 1) * 100),
         pct: x.netPct === null ? null : r2(x.netPct),
         step,

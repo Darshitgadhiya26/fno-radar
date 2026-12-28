@@ -33,6 +33,8 @@ export type SwingView = Out<'swingView'>;
 type SwingReady = Extract<Open<SwingView>, { ready: true }>;
 export type SwingCard = SwingReady['buys'][number];
 export type SwingOwn = SwingReady['own'][number];
+export type PaperView = Out<'paper'>;
+export type PaperTrade = PaperView['open'][number];
 export type LongView = Out<'longView'>;
 export type LongRow = Extract<Open<LongView>, { ready: true }>['rows'][number];
 export type ShareView = Out<'share'>;
@@ -45,6 +47,7 @@ export const PAGES = [
   'today',
   'swing',
   'long',
+  'paper',
   'signals',
   'stocks',
   'stock',
@@ -71,13 +74,15 @@ export type Theme = 'dark' | 'light';
 /** Where the menu stands. Automatic follows the design: at the bottom on a phone, at the side or on top on a computer. */
 export const MENUS = ['auto', 'bottom', 'side'] as const;
 export type Menu = (typeof MENUS)[number];
-/** The four pages that are always one tap away. The rest is under More. */
-export const FIRST: Page[] = ['market', 'today', 'swing', 'long'];
+/** The five pages that are always one tap away. The rest is under More. */
+export const FIRST: Page[] = ['market', 'today', 'swing', 'long', 'paper'];
 export interface Toast {
   id: number;
   title: string;
   text: string;
   symbol: string;
+  /** The page that a tap opens, when it is not a stock. */
+  to?: Page;
 }
 
 interface State {
@@ -98,11 +103,12 @@ interface State {
 
 const root = document.documentElement;
 const savedMenu = () => recall<string>('menu', 'auto');
-/** Four different pages that exist. Anything else, for example from an old version, is ignored. */
+/** Five different pages that exist. Anything else is ignored. A choice of four, from before the page Paper trades, keeps its order and gets that page. */
 function goodDock(v: unknown): Page[] | null {
-  return Array.isArray(v) && v.length === 4 && new Set(v).size === 4 && v.every((p) => PAGES.includes(p as Page) && p !== 'stock')
-    ? (v as Page[])
-    : null;
+  if (!Array.isArray(v) || (v.length !== 4 && v.length !== 5) || new Set(v).size !== v.length) return null;
+  if (!v.every((p) => PAGES.includes(p as Page) && p !== 'stock')) return null;
+  const list = v as Page[];
+  return list.length === 5 ? list : [...list, list.includes('paper') ? FIRST.find((p) => !list.includes(p))! : 'paper'];
 }
 const data: State = {
   snap: null,
@@ -209,13 +215,13 @@ function say(text: string) {
   return true;
 }
 /** A short message in the corner. */
-function message(title: string, text: string, symbol = '') {
+function message(title: string, text: string, symbol = '', to?: Page) {
   const id = ++lastId;
-  patch({ toasts: [...api.toasts.slice(-2), { id, title, text, symbol }] });
+  patch({ toasts: [...api.toasts.filter((x) => x.title !== title || x.text !== text).slice(-2), { id, title, text, symbol, to }] });
   setTimeout(() => drop(id), 12000);
 }
-function tell(e: { title: string; text: string; symbol: string }, sound: boolean, voice: boolean) {
-  message(e.title, e.text, e.symbol);
+function tell(e: { title: string; text: string; symbol: string; to?: Page }, sound: boolean, voice: boolean) {
+  message(e.title, e.text, e.symbol, e.to);
   if (sound && audio) {
     const a = audio;
     const g = a.createGain();
