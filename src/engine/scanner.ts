@@ -61,7 +61,7 @@ export class Scanner {
     this.text = 'Reading the Nifty'; const n = this.slots.get('NIFTY')!; await this.refresh(n, 0); if (!n.s) throw new UserError('Nifty prices did not load. Check your internet and reload the page.');
     this.phase = 'ready'; this.text = ''; ready(); if (this.book.open.length) void this.catchUp();
     let alive = true; const same = () => alive && !this.paused && dayOf(this.feed.now) === this.day;
-    const worker = async () => { while (same()) { const j = this.next(); if (j) { j.busy = true; const f = !!j.st.futKey || j.st.isIndex; if (!f || !j.hist) for (let i = j.hist ? 1 : 0; i < 2; i++) (f ? this.spentLoad : this.spentOther).push(Date.now()); try { await this.refresh(j, 1); this.warning = null; } catch (e) { j.bad++; j.at = this.feed.now; if (e instanceof UserError) this.warning = e.message; else console.error(e); } j.busy = false; } else await sleep(250); } };
+    const worker = async () => { while (same()) { const j = this.next(); if (j) { j.busy = true; const f = !!j.st.futKey || j.st.isIndex; if (!f || !j.hist) for (let i = j.hist ? 1 : 0; i < 2; i++) (f ? this.spentLoad : this.spentOther).push(Date.now()); try { await this.refresh(j, this.onPage(j) ? 0.4 : 1); this.warning = null; } catch (e) { j.bad++; j.at = this.feed.now; if (e instanceof UserError) this.warning = e.message; else console.error(e); } j.busy = false; } else await sleep(250); } };
     this.useToken(); void save('lists2', null); try { await Promise.all([...Array.from({ length: 10 }, worker), this.clock(same), this.bulk(same)]); } finally { alive = false; this.stopStream?.(); this.stopStream = null; this.ticks = false; }
   }
 
@@ -80,7 +80,7 @@ export class Scanner {
     let best: Slot | null = null, top = -Infinity;
     for (const x of this.slots.values()) {
       if (x.busy || (x.bad > 3 && now - x.at < 10 * MIN)) continue; const f = x.st.futKey || x.st.isIndex || this.watch.has(x.st.symbol); let p: number;
-      if (!f && !room) continue; if (!x.hist) { p = f ? 5000 : 1000; }
+      if (!f && !room) continue; if (!x.hist) { p = this.onPage(x) ? 6000 : f ? 5000 : 1000; }
       else if (stale(x)) { const h = this.heat(x); p = (h > 60 || (f && m >= 615 && m < 620) ? 9000 : f ? 4000 : 500) + h + (now - x.at) / MIN; }
       else continue;
       if (p > top) { top = p; best = x; }
@@ -193,10 +193,10 @@ export class Scanner {
       const now = this.feed.now; for (const n of this.book.tick((key) => this.priceOf(key), now, this.open)) this.report(n.t, n.what); if (this.open && k % 60 === 59) this.book.keep(); if (this.book.waiting && k % 30 === 29) void this.catchUp();
       for (const a of this.alerts) { const x = this.slots.get(a.symbol); if (a.done || !x?.ltp || !this.open || now - x.ltpAt > 10 * MIN) continue; if (a.above ? x.ltp >= a.price : x.ltp <= a.price) { a.done = iso(now); void save('alerts', this.alerts); this.events.push({ title: `${a.symbol} is ${a.above ? 'above' : 'below'} ${a.price}`, text: `Price now ${x.ltp.toFixed(2)}`, symbol: a.symbol }); } }
       // Spare requests go to the prices that matter most: indices, running signals and the watchlist
-      const on = [...this.slots.values()].filter((x) => x.s && (this.shown.get(x.st.symbol) ?? 0) > Date.now()), cap = on.length ? 240 : 150;
+      const on = [...this.slots.values()].filter((x) => x.s && this.onPage(x)), cap = on.length ? 240 : 150;
       if (this.open && !this.ticks && !this.hidden && k % 3 === 0 && recent(this.spentPeek) < Math.max(20, ((Date.now() - this.started) / (30 * MIN)) * cap) && recent(this.spentPeek) < cap) {
         // Two of three go to the cards on the screen, so that their prices are never left behind
-        const first = k % 9 ? on.filter((x) => now - x.read > 15000).sort((a, b) => a.read - b.read)[0] : undefined, hot = first ?? [...this.slots.values()].filter((x) => x.s && now - x.ltpAt > 25000 && (x.st.isIndex || this.watch.has(x.st.symbol) || this.live(x))).sort((a, b) => a.ltpAt - b.ltpAt)[0]; if (hot) { this.spentPeek.push(Date.now()); void this.peek(hot.st.symbol, 1); }
+        const first = k % 9 ? on.filter((x) => now - x.read > 15000).sort((a, b) => a.read - b.read)[0] : undefined, hot = first ?? [...this.slots.values()].filter((x) => x.s && now - x.ltpAt > 25000 && (x.st.isIndex || this.watch.has(x.st.symbol) || this.live(x))).sort((a, b) => a.ltpAt - b.ltpAt)[0]; if (hot) { this.spentPeek.push(Date.now()); void this.peek(hot.st.symbol, 0.4); }
       }
       if (this.open && this.book.open.length && Date.now() - this.tradesAt >= this.tradePace * 1000) void this.readTrades();
       if (this.recordDirty && k % 30 === 0) { this.recordDirty = false; void save('record3', [...this.record.values()].slice(-6000)); }
@@ -205,7 +205,7 @@ export class Scanner {
     }
   }
   /** Shares on the page that is open now, each until a moment of this device's clock. Their prices are read more often. */
-  private shown = new Map<string, number>(); private show(symbols: string[]) { for (const x of symbols) this.shown.set(x, Date.now() + 8000); }
+  private shown = new Map<string, number>(); private show(symbols: string[]) { for (const x of symbols) this.shown.set(x, Date.now() + 8000); } private onPage(x: Slot) { return (this.shown.get(x.st.symbol) ?? 0) > Date.now(); }
   private tradesAt = 0;
   /** Requests that one round over all open trades needs: one for each share, one more for each future or option. */
   private get tradeNeeds() { const o = this.book.open; return new Set(o.filter((t) => !t.legs).map((t) => t.symbol)).size + o.reduce((a, t) => a + (t.legs ? t.legs.length / 6 : t.kind === 'STOCK' ? 0 : 1), 0); }

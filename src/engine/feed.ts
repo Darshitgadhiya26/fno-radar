@@ -20,7 +20,7 @@ export class Feed {
   /** For Data Health: when an answer last came, what went wrong last, and how the live connection is doing. Clock times of this device. */
   okAt = 0; failed: { at: number; text: string } | null = null; link: Link = { state: 'off', tries: 0, retryAt: 0, heardAt: 0, restarts: 0 }; /** How far this device's clock is ahead of the exchange's, in ms. */ skew: number | null = null;
 
-  /** pri 0 = the person is waiting, 0.5 = a test they started, 1 = scanner. */
+  /** pri 0 = the person is waiting, or an open paper trade, 0.4 = prices on the screen, 0.5 = a test they started or daily prices, 1 = scanner. */
   private async get(path: string, pri = 1, auth = false): Promise<Json> {
     for (let attempt = 0; ; attempt++) {
       await this.gate.wait(pri); let res: Response;
@@ -159,7 +159,7 @@ export function readFeed(b: Uint8Array): { ticks: Tick[]; now: number } {
   return { ticks: out, now: clock };
 }
 
-/** Keeps under several request limits at once. A quarter of each is kept free for what the person opens, so a tap never waits behind the scanner. */
+/** Keeps under several request limits at once. A quarter of each is kept free for what the person opens, so a tap never waits behind the scanner, and prices on the screen never wait behind a long read. */
 const REFUSED = 'Upstox, the price service, answered but refused this connection. It allows 2,000 requests in 30 minutes, and other tabs, or other people on the same mobile network, may count too. This often clears by itself.';
 const timeout = (ms: number) => ('timeout' in AbortSignal ? AbortSignal.timeout(ms) : undefined);
 
@@ -176,7 +176,7 @@ export class Gate {
   private async pump() {
     if (this.busy) return; this.busy = true;
     while (this.queue.length) {
-      const n = this.trim(), share = this.queue[0].pri >= 1 ? 0.75 : this.queue[0].pri > 0 ? 0.9 : 1, wait = Math.max(0, this.until - n, ...this.limits.map(([all, per]) => { const max = Math.floor(per > 60 * MIN / 4 ? all * (share + 1) / 2 : all * share); return this.hits.length < max ? 0 : per - (n - this.hits[this.hits.length - max]); }));
+      const n = this.trim(), p = this.queue[0].pri, share = p >= 1 ? 0.75 : p >= 0.5 ? 0.85 : p > 0 ? 0.95 : 1, wait = Math.max(0, this.until - n, ...this.limits.map(([all, per]) => { const max = Math.floor(per > 60 * MIN / 4 ? all * (share + 1) / 2 : all * share); return this.hits.length < max ? 0 : per - (n - this.hits[this.hits.length - max]); }));
       if (wait > 0) { await sleep(Math.min(wait + 5, 200)); continue; }
       this.hits.push(n); this.queue.shift()!.go();
     }

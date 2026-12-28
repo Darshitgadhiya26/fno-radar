@@ -53,11 +53,15 @@ export function Swing() {
         ? { text: 'Enter now', tone: 'go' }
         : c.step === 'Wait'
           ? { text: 'Wait for the entry price', tone: 'wait' }
-          : c.step === 'Missed'
-            ? { text: 'Missed, do not chase', tone: 'off' }
-            : c.step === 'Exit 1'
-              ? { text: 'Exit 1 reached', tone: 'good' }
-              : { text: 'Running', tone: 'good' };
+          : c.step === 'No price'
+            ? { text: 'Reading today’s price', tone: 'wait' }
+            : c.step === 'Old price'
+              ? { text: 'Waiting for fresh prices', tone: 'wait' }
+              : c.step === 'Missed'
+                ? { text: 'Missed, do not chase', tone: 'off' }
+                : c.step === 'Exit 1'
+                  ? { text: 'Exit 1 reached', tone: 'good' }
+                  : { text: 'Running', tone: 'good' };
   const tested = (c: SwingCard) => v.proof.proof?.rules[`${c.rule}-${c.dir > 0 ? 'buy' : 'sell'}` as `${Rule}-${Side}`];
   const news = (n: SwingCard['news']) =>
     n && (

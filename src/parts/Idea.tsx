@@ -22,6 +22,8 @@ export interface IdeaProps {
   ltp: number;
   /** When that price was read. */
   seen?: Seen | null;
+  /** Day of the last close, when no price of today was read yet. */
+  close?: string | null;
   /** Gain since the entry price, in percent. */
   pct?: number | null;
   rating: number;
@@ -95,7 +97,8 @@ export function IdeaCard(p: IdeaProps) {
       </dl>
       <Track p={p} />
       <p className="now">
-        Now <b>{price(p.ltp)}</b>
+        {p.close ? 'Last close' : 'Now'} <b>{price(p.ltp)}</b>
+        {p.close && <span className="soft"> {day(p.close, true)}</span>}
         {p.pct !== undefined && p.pct !== null && <span className={cx(p.pct > 0 && 'up', p.pct < 0 && 'dn')}> {signed(p.pct, 1)}%</span>}
         <Age of={p.seen} />
         <span className="rate">

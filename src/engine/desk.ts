@@ -16,6 +16,7 @@ import {
   Swing,
   SwingProof,
   comingUp,
+  enterStep,
   findSwing,
   leadersOf,
   runSwing,
@@ -419,7 +420,8 @@ export class Desk {
       const s = this.days.get(x.symbol)!;
       const st = names.get(x.symbol);
       const q = this.h.quote(x.symbol);
-      const ltp = q?.ltp || s.b.c[s.n - 1];
+      const newest = this.newest(x.symbol, s);
+      const ltp = newest.ltp;
       const facts = this.facts(s, x.dir, x.symbol);
       const live = this.h.open() && dayOf(now) === next;
       const step =
@@ -433,11 +435,7 @@ export class Desk {
               ? over
                 ? 'Missed'
                 : 'Next open'
-              : ltp >= x.lo && ltp <= x.hi
-                ? 'Enter now'
-                : x.dir * (ltp - (x.dir > 0 ? x.hi : x.lo)) > 0
-                  ? 'Missed'
-                  : 'Wait';
+              : enterStep(x, q);
       const from = x.entry || x.close;
       const fit = x.dir > 0 ? this.size(step === 'Enter now' ? ltp : x.hi, x.stop, x.x1, x.x2, this.h.rules().riskPct, SWING_PART) : null;
       return {
@@ -457,8 +455,7 @@ export class Desk {
         entry: x.entry ? r2(x.entry) : null,
         since: x.entryDay ? isoDay(x.entryDay) : null,
         until: PLAN[x.rule].days,
-        ltp: r2(ltp),
-        seen: q?.seen ?? null,
+        ...newest,
         now: r2(x.dir * (ltp / from - 1) * 100),
         pct: x.netPct === null ? null : r2(x.netPct),
         step,
@@ -712,6 +709,14 @@ export class Desk {
     return this.news.get(key) ?? null;
   }
 
+  /** The newest price that was read, with its age. Before the first one of the day: the last close, with its day. */
+  private newest(symbol: string, s: Daily) {
+    const q = this.h.quote(symbol);
+    return q
+      ? { ltp: r2(q.ltp), seen: q.seen, close: null }
+      : { ltp: r2(s.b.c[s.n - 1]), seen: null, close: isoDay(dayOf(s.b.t[s.n - 1])) };
+  }
+
   private side(symbol: string): PriceSide | null {
     const s = this.days.get(symbol);
     const m = this.nifty;
@@ -786,7 +791,7 @@ export class Desk {
           sector: sectorOf(st.symbol),
           call: v.call,
           score: v.score,
-          ltp: r2(p.ltp),
+          ...this.newest(st.symbol, s),
           chg6: r2(p.own6),
           turn: Math.round((s.vol20[s.n - 1] * s.b.c[s.n - 1]) / 1e7),
           parts: v.parts.map((x) => ({ name: x.name, got: r2(x.got), of: x.of })),

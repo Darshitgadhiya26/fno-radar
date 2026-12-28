@@ -538,6 +538,23 @@ check(
   `${Math.round(slowest)} at most`,
 );
 
+// ---------- When a swing card may say Enter now
+const zone = { dir: 1, lo: 98, hi: 102 };
+const at0 = (ltp, fresh = 'live', x = zone) => E.enterStep(x, { ltp, seen: { fresh } });
+check(
+  'Swing card: Enter now only inside the entry range, for a buy and a sale',
+  at0(100) === 'Enter now' &&
+    at0(100, 'delayed') === 'Enter now' &&
+    at0(103) === 'Missed' &&
+    at0(97) === 'Wait' &&
+    at0(97, 'live', { ...zone, dir: -1 }) === 'Missed' &&
+    at0(103, 'live', { ...zone, dir: -1 }) === 'Wait',
+);
+check(
+  'Swing card: never Enter now without a price of today, or on an old one',
+  E.enterStep(zone, null) === 'No price' && at0(100, 'old') === 'Old price' && at0(103, 'old') === 'Old price',
+);
+
 // ---------- Shares to watch on the Swing page
 const w0 = market(31, 80, 900);
 const ends = w0.nifty.b.t.length - 1;
