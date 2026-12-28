@@ -3,6 +3,7 @@ import { Segment, bill, deliveryBill, slippage } from './charges';
 import { Check, MARGIN, Order, Standing, bounds, check, leftToday, sharesFor, stops } from './risk';
 import { Setup } from './signals';
 import { load, save } from './store';
+import { leap } from './quality';
 
 /** What catch-up needs to know about past prices. */
 export interface Past { readonly now: number; history(key: string, from: number, to: number): Promise<Bars>; today(key: string): Promise<Bars> }
@@ -115,6 +116,29 @@ export class TradeBook {
     }
     if (changed) this.save(); return news;
   }
+
+  /**
+   * Without the token one price a minute comes in, so a stop loss that was touched and left within the minute would stay unseen until the page is
+   * opened again. The highest and lowest price of each finished minute close that gap, by the rules of the replay below: the minute in which the trade
+   * opened is left out, a gap fills at the first price after it, and the stop counts before an exit.
+   */
+  minutes(key: string, b: Bars, isIndex: boolean): { t: Trade; what: 'half' | Trade['status'] }[] {
+    const news: { t: Trade; what: 'half' | Trade['status'] }[] = [];
+    for (const t of this.open) {
+      if (t.underKey !== key || t.legs || this.behind.has(t.id)) continue; const d = t.dir, day = dayOf(b.t[b.t.length - 1] ?? 0);
+      if (t.swing ? day > t.swing.until : day !== dayOf(t.opened)) continue;
+      for (let i = lower(b.t, Math.max(t.moved ?? t.opened, this.looked.get(t.id) ?? 0)); i < b.t.length; i++) {
+        const at = b.t[i], best = d > 0 ? b.h[i] : b.l[i], worst = d > 0 ? b.l[i] : b.h[i], far = (px: number) => leap({ ltp: b.c[i], at }, { ltp: px, at }, isIndex ? 'index' : 'share'); this.looked.set(t.id, at + 60000);
+        if (minuteOf(at) >= SQUARE_OFF && (!t.swing || day === t.swing.until)) break; if (far(best) || far(worst) || (t.swing && jumped(t.swing.last, b.o[i]))) continue;
+        let why: Trade['status'] | null = null, px = 0;
+        if (d * (b.o[i] - t.stop) <= 0) [why, px] = ['Stop', b.o[i]]; else if (d * (worst - t.stop) <= 0) [why, px] = ['Stop', t.stop];
+        else { if (atHalf(t, best)) { bookHalf(t, at + 60000); news.push({ t, what: 'half' }); } if (d * (best - t.target) >= 0) [why, px] = ['Target', d * (b.o[i] - t.target) > 0 ? b.o[i] : t.target]; }
+        if (why) { if (t.kind === 'STOCK') t.ltp = px; t.status = why; t.closed = at + 60000; news.push({ t, what: why }); break; }
+      }
+    }
+    if (news.length) this.save(); return news;
+  }
+  private looked = new Map<string, number>();
 
   /** Keeps the newest prices of swing trades, for the next time the page opens. */
   keep() { if (this.open.some((t) => t.swing)) this.save(); }

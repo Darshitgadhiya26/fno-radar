@@ -307,7 +307,7 @@ export class Scanner {
     const id = pri > 0 ? symbol : symbol + '!', on = this.peeking.get(id); if (on) return on; const p = this.look(symbol, pri).finally(() => this.peeking.delete(id)); this.peeking.set(id, p); return p;
   }
   private peeking = new Map<string, Promise<void>>();
-  private async look(symbol: string, pri: number) { const x = this.slots.get(symbol); if (!x || (this.ticks && this.feed.now - x.ltpAt < 5000)) return; try { const at = this.feed.now, b = await this.feed.today(x.st.key, pri, 1); if (b.t.length) this.price(x, b.c[b.t.length - 1], tradedBy(b.t[b.t.length - 1], 1, at)); } catch { /* the next look tries again */ } }
+  private async look(symbol: string, pri: number) { const x = this.slots.get(symbol); if (!x || (this.ticks && this.feed.now - x.ltpAt < 5000)) return; try { const at = this.feed.now, b = await this.feed.today(x.st.key, pri, 1); if (b.t.length) { this.price(x, b.c[b.t.length - 1], tradedBy(b.t[b.t.length - 1], 1, at)); if (this.open) for (const n of this.book.minutes(x.st.key, b, x.st.isIndex)) this.report(n.t, n.what); } } catch (e) { if (!(e instanceof UserError)) console.error(e); /* the next look tries again */ } }
   private priceOf(key: string) { for (const x of this.slots.values()) if (x.st.key === key) return x.ltp || undefined; return this.legs.get(key)?.ltp; }
 
   /** With the token: every quote in one go, for all NSE stocks, and a live stream of trades. */

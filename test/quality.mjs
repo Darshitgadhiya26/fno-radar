@@ -157,6 +157,90 @@ const make = (more = {}) => {
   );
 }
 
+// ---------- Paper trades between two prices of a minute
+{
+  const at = (h, m, sec = 0) => day * 86400000 + ((h * 60 + m) * 60 + sec) * 1000;
+  const trade = (more = {}) => ({
+    id: 'q' + Math.random(),
+    setupId: 'q',
+    symbol: 'AAA',
+    kind: 'STOCK',
+    label: 'AAA shares',
+    key: 'k',
+    underKey: 'k',
+    dir: 1,
+    qty: 10,
+    entry: 100,
+    stop: 98,
+    target: 104,
+    ltp: 100,
+    opened: at(11, 0, 20),
+    closed: null,
+    status: 'Open',
+    setup: 'x',
+    risk: 20,
+    margin: 200,
+    ...more,
+  });
+  const minute = (list) => ({
+    t: list.map((x) => x[0]),
+    o: list.map((x) => x[1]),
+    h: list.map((x) => x[2]),
+    l: list.map((x) => x[3]),
+    c: list.map((x) => x[4]),
+    v: list.map(() => 1),
+  });
+  const run = (t, ...sets) => {
+    const b = new E.TradeBook();
+    b.list = [t];
+    const news = sets.flatMap((q) => b.minutes('k', minute(q), false).map((n) => n.what));
+    return { t, news, b };
+  };
+  const dip = [
+    [at(11, 0), 100, 100.4, 97.5, 100.1],
+    [at(11, 1), 100.1, 100.3, 97.9, 100.2],
+  ];
+  const a = run(trade(), dip.slice(0, 1), dip, dip);
+  const old = new E.TradeBook();
+  old.list = [trade()];
+  old.tick(() => 100.2, at(11, 2, 10), true);
+  check(
+    'Fault 13: a stop loss touched inside a minute ends the paper trade at the stop, and only once',
+    a.t.status === 'Stop' && a.t.ltp === 98 && a.t.closed === at(11, 2) && a.news.join() === 'Stop' && old.list[0].status === 'Open',
+    `the price at the end of each minute alone says ${old.list[0].status}`,
+  );
+  check(
+    'The minute in which the trade opened is left out, because it also holds earlier prices',
+    run(trade(), dip.slice(0, 1)).t.status === 'Open',
+  );
+  const gap = run(trade(), [[at(11, 1), 97, 97.5, 96.8, 97.2]]).t,
+    both = run(trade(), [[at(11, 1), 100, 104.5, 97.9, 101]]).t;
+  check(
+    'A jump over the stop fills at the first price after it, and the stop counts before the target',
+    gap.ltp === 97 && gap.status === 'Stop' && both.status === 'Stop' && both.ltp === 98,
+  );
+  const h = run(
+    trade({ x1: 102, qty: 10 }),
+    [[at(11, 1), 100, 102.1, 99.9, 101]],
+    [
+      [at(11, 1), 100, 102.1, 99.9, 101],
+      [at(11, 2), 101, 101.2, 99.9, 100.5],
+    ],
+  );
+  check(
+    'Exit price 1 inside a minute books half and moves the stop to the entry, the next minute can end the rest there',
+    h.news.join() === 'half,Stop' && h.t.half.qty === 5 && h.t.half.px === 102,
+    h.news.join(),
+  );
+  const s1 = run(trade({ dir: -1, stop: 102, target: 96 }), [[at(11, 1), 100, 100.5, 95.9, 97]]).t,
+    late = run(trade({ opened: at(15, 14, 10) }), [[at(15, 15), 100, 100, 90, 99]]).t,
+    mad = run(trade(), [[at(11, 1), 100, 100.2, 1, 100.1]]).t;
+  check(
+    'It works for sold shares too, never after 15:15, and never on an absurd low',
+    s1.status === 'Target' && s1.ltp === 96 && late.status === 'Open' && mad.status === 'Open',
+  );
+}
+
 // ---------- Strange prices
 {
   const { s, x, go } = make();
