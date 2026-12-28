@@ -60,8 +60,8 @@ export function SettingsPage() {
               {v.hasToken ? (s?.ticks ? 'Tick-by-tick prices are on' : 'Your Upstox token is saved') : 'Tick-by-tick prices, optional'}
             </h3>
             <p>
-              Live prices already work without any login. They refresh every few seconds for the stock you are looking at and every few
-              minutes for the rest. A free Upstox Analytics Token makes every price move with each trade and fills the option chain at once.
+              Prices already work without any login. They are about one minute behind for the stock you are looking at and a few minutes for
+              the rest. A free Upstox Analytics Token makes every price move with each trade and fills the option chain at once.
             </p>
             {!v.hasToken && (
               <ol>

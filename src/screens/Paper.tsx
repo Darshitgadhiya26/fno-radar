@@ -147,7 +147,7 @@ export function Paper() {
           <h3>Where your paper trades start</h3>
           <p>
             Open <b>Today</b> or <b>Swing</b> and tap <b>Paper buy</b> or <b>Paper sell</b> while a card says Enter now. You can also open
-            one from any stock page. It then shows up here with its live price, result, stop loss and exits. No real order is ever sent.
+            one from any stock page. It then shows up here with its newest price, result, stop loss and exits. No real order is ever sent.
           </p>
           <p className="acts">
             <Button kind="main" href="#/today">
@@ -166,7 +166,7 @@ export function Paper() {
         )}
         {!v.token && api.snap?.open && (
           <>
-            With the <a href="#/settings">free Upstox token</a> every trade on NSE arrives at once, instead of every {v.every} seconds.
+            With the <a href="#/settings">free Upstox token</a> every trade on NSE arrives at once, instead of one price a minute.
           </>
         )}
       </p>

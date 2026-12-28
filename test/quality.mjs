@@ -34,7 +34,7 @@ const make = (more = {}) => {
     n = s.addSlot({ symbol: 'NIFTY', name: 'Nifty 50', key: 'NSE_INDEX|Nifty 50', futKey: 'n', lot: 65, isIndex: true, expiries: [] });
   n.s = { n: 1 };
   n.ltp = 25000;
-  n.ltpAt = n.read = noon - 50000;
+  n.ltpAt = n.read = noon - 90000;
   s.pickLeaders = () => {};
   s.slots.delete('AAA');
   s.spentPeek = Array(200).fill(Date.now());
@@ -47,7 +47,7 @@ const make = (more = {}) => {
   let k = 0;
   await s.clock(() => k++ < 2);
   check(
-    'Fault 10: the Nifty is read again before it is a minute old, even when the other spare reads are used up',
+    'Fault 10: the Nifty is read again as soon as a newer minute can be there, even when the other spare reads are used up',
     asked.join() === 'NIFTY',
     asked.join(),
   );
@@ -88,6 +88,47 @@ const make = (more = {}) => {
     'Data Health says how many smaller stocks wait for the request limit, and how long',
     w.n === 1 && w.minutes === 26 && s.waits === null,
     JSON.stringify(w),
+  );
+}
+
+{
+  const at = (h, m, sec) => day * 86400000 + ((h * 60 + m) * 60 + sec) * 1000,
+    T = E.tradedBy;
+  check(
+    'Fault 11: a 5-minute candle read at 14:58:24 only holds trades up to 14:57:00, so it is not called a trade of this moment',
+    T(at(14, 55, 0), 5, at(14, 58, 24)) === at(14, 57, 0) && T(at(14, 55, 0), 5, at(14, 58, 31)) === at(14, 58, 0),
+  );
+  check(
+    'A finished candle is dated at its end, a one-minute candle too, and nothing lies in the future',
+    T(at(14, 50, 0), 5, at(14, 58, 24)) === at(14, 55, 0) &&
+      T(at(14, 57, 0), 1, at(14, 58, 26)) === at(14, 58, 0) &&
+      T(at(9, 15, 0), 5, at(9, 15, 40)) === at(9, 15, 40),
+  );
+  const { s, x } = make();
+  s.price(x, 100, noon - 30000);
+  const minute = [s.fresh(x), s.seen(x).byMinute];
+  s.price(x, 100.1, noon - 1000, true);
+  check(
+    'A price from a one-minute candle is called Delayed, a trade that was sent at once is called Live',
+    minute.join() === 'delayed,true' && s.fresh(x) === 'live',
+  );
+}
+{
+  const { s, x, go } = make(),
+    start = day * 86400000 + (14 * 60 + 55) * M,
+    bars = { t: [start - 5 * M, start], o: [1, 1], h: [2, 2], l: [1, 1], c: [1.5, 1.6], v: [9, 9] };
+  s.feed.today = async () => bars;
+  s.compute = () => {};
+  x.hist = { t: [], o: [], h: [], l: [], c: [], v: [] };
+  go(start + 5 * M + 4000);
+  await s.refresh(x, 1);
+  const early = x.today.t.length;
+  go(start + 5 * M + 31000);
+  await s.refresh(x, 1);
+  check(
+    'Fault 12: signals wait until the last minute of a candle is there: not after 4 seconds, but after 30',
+    early === 1 && x.today.t.length === 2,
+    `${early}, then ${x.today.t.length}`,
   );
 }
 

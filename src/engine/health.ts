@@ -14,13 +14,21 @@ export function freshness(now: number, open: boolean, at: number): Fresh {
 }
 
 /** When a price was last read by this site, and when its trade happened. Indian clock in ms, 0 when it never was. */
-export interface Seen { read: number; traded: number; fresh: Fresh }
-/** A candle only says that its last trade came before it ended. A candle still being made was read just now. */
-export const tradedBy = (start: number, minutes: number, now: number) => Math.min(now, start + minutes * MIN);
+export interface Seen { read: number; traded: number; fresh: Fresh; /** Read from one-minute candles, so never the trade of this moment. */ byMinute?: boolean }
+/**
+ * Upstox adds a minute to its candles about 25 seconds after it ends (measured on 28 Dec 2026: the 14:57 minute was missing at 14:58:24 and there
+ * a second later). Longer candles are made of the same minutes, so until then a finished 5-minute candle still misses its last minute.
+ */
+export const SETTLE = 30_000;
+/** A candle only says that its last trade came before it ended. One that is still being made holds the minutes that Upstox had by then, not this moment. */
+export function tradedBy(start: number, minutes: number, now: number) {
+  const end = start + minutes * MIN; if (minutes === 1 || end <= now - SETTLE) return Math.min(now, end);
+  return Math.min(now, end, Math.max(start + MIN, Math.floor((now - SETTLE) / MIN) * MIN));
+}
 
 /** Finished 5-minute candles there should be today by the time they were read, and how many are not there. */
 export function gaps(day: number, readAt: number, have: number) {
-  const from = day * DAY + OPEN * MIN, to = Math.min(readAt - 4000, day * DAY + CLOSE * MIN), want = Math.max(0, Math.floor((to - from) / BAR));
+  const from = day * DAY + OPEN * MIN, to = Math.min(readAt - SETTLE, day * DAY + CLOSE * MIN), want = Math.max(0, Math.floor((to - from) / BAR));
   return { want, missing: Math.max(0, want - have) };
 }
 /** The newest candle can be a few seconds late, and one quiet spell is normal. More than a tenth missing is not. */

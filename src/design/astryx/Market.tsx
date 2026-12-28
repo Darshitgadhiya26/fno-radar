@@ -55,7 +55,7 @@ export function Market() {
         )}
         {s.open && !s.ticks && s.age > 0 && (
           <p className="soft sm">
-            Most of these prices are under {s.age} minute{s.age === 1 ? '' : 's'} old. Open a stock for its live price, or{' '}
+            Most of these prices are under {s.age} minute{s.age === 1 ? '' : 's'} old. Open a stock for its newest price, or{' '}
             <a href="#/settings">switch on tick-by-tick prices</a>.
           </p>
         )}

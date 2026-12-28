@@ -438,7 +438,7 @@ export function Trades() {
         </>
       ) : loaded && !open.length ? (
         <section className="panel">
-          <h3>Practise with live prices first</h3>
+          <h3>Practise with real prices first</h3>
           <p>
             Open a stock and choose Shares, Futures or an option, or build an option strategy. Trades close by themselves at your stop, your
             target or 15:15, with real charges taken off. After a few, this page shows your win rate, your best hours and which setups pay

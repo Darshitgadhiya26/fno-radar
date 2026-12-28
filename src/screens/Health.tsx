@@ -21,8 +21,8 @@ const span = (ms: number) => {
 
 /** What each state means, in the order from good to bad. */
 const STATES: [Fresh, string][] = [
-  ['live', 'last trade within a minute'],
-  ['delayed', 'last trade 1 to 15 minutes ago'],
+  ['live', 'trade by trade, the last one within a minute'],
+  ['delayed', 'up to 15 minutes old, or one price a minute'],
   ['old', 'older, or no trade today'],
   ['off', 'the price service does not answer'],
   ['bad', 'a strange price is being checked'],
@@ -31,7 +31,7 @@ const STATES: [Fresh, string][] = [
 ];
 /** What the price source really offers, checked in its documentation on 28 December 2026. Nothing here is guessed when it is missing. */
 const OFFER: [string, 'yes' | 'token' | 'no', string][] = [
-  ['Prices, candles, volume, VWAP, open interest', 'yes', 'every few seconds to minutes'],
+  ['Prices, candles, volume, VWAP, open interest', 'yes', 'one price a minute'],
   ['Every trade at once', 'token', 'live connection'],
   ['Buyer, seller, spread and NSE limits', 'token', 'shares, futures, options'],
   ['Greeks and volatility of options from the exchange feed', 'token', 'without it the app works out delta and theta itself'],
@@ -82,7 +82,9 @@ export function Health() {
                 ? 'Prices are live, trade by trade'
                 : 'The Nifty is live, other stocks follow within minutes'
               : f === 'delayed'
-                ? 'Prices are a few minutes behind'
+                ? h.age !== null && h.age < 120000
+                  ? 'Prices are about one minute behind'
+                  : 'Prices are a few minutes behind'
                 : 'Prices are old';
   const link =
     h.link.state === 'on'
@@ -153,7 +155,8 @@ export function Health() {
           </dl>
           {!h.token && (
             <p className="soft sm">
-              A free, read-only Upstox token turns on the trade-by-trade connection. <a href="#/settings">Add it in Settings</a>.
+              Without a token Upstox hands out each minute about 25 seconds after it ends, so prices are half a minute to one and a half
+              minutes old. The free, read-only token brings every trade at once. <a href="#/settings">Add it in Settings</a>.
             </p>
           )}
         </section>

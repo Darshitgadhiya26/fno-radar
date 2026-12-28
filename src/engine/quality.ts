@@ -29,6 +29,8 @@ export interface Look {
   odd: boolean;
   /** The price service does not answer. */
   down: boolean;
+  /** It comes from a one-minute candle, which Upstox hands out half a minute after its end. Such a price is never called live. */
+  byMinute?: boolean;
 }
 /** The first thing that is wrong decides. A price of the last minute stays live for a moment after the connection breaks. */
 export function qualityOf(x: Look): Fresh {
@@ -36,7 +38,7 @@ export function qualityOf(x: Look): Fresh {
   if (!x.open) return 'closed';
   if (x.odd) return 'bad';
   const f = freshness(x.now, true, x.at);
-  return x.down && f !== 'live' ? 'off' : f;
+  return x.down && f !== 'live' ? 'off' : f === 'live' && x.byMinute ? 'delayed' : f;
 }
 
 /** A tick from the future would block every real one after it. Ten seconds are allowed, because clocks differ a little. */

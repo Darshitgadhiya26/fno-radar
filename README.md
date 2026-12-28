@@ -1,6 +1,6 @@
 # FNO Radar
 
-Live NSE prices, buy and sell calls for today, for swing trades and for the long term, each with entry, two exits, stop loss and its real test result, option chain and strategy builder, screener, sector map, open interest build-up, multi chart, journal and paper trading. The Learn page explains every screen in Gujarati and English. React 19 and TypeScript, no server.
+NSE prices (trade by trade with a free Upstox token, about one minute behind without it), buy and sell calls for today, for swing trades and for the long term, each with entry, two exits, stop loss and its real test result, option chain and strategy builder, screener, sector map, open interest build-up, multi chart, journal and paper trading. The Learn page explains every screen in Gujarati and English. React 19 and TypeScript, no server.
 
 ## Two designs
 

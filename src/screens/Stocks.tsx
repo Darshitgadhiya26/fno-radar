@@ -165,7 +165,7 @@ export function Stocks() {
           <p className="soft">
             {s.extra.length
               ? 'All of them with live quotes. ' + s.done + ' busy ones are also scanned for signals.'
-              : s.done + ' busy stocks are scanned every few minutes. Search opens any of the others with a live price.'}
+              : s.done + ' busy stocks are scanned every few minutes. Search opens any of the others with its newest price.'}
           </p>
         </div>
         <Seg label="Which stocks">

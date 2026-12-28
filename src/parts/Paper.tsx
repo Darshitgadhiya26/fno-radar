@@ -20,7 +20,8 @@ export function span(ms: number) {
 
 /**
  * Says how old a price is and counts on every second. The word in front follows the age of the last trade,
- * the seconds follow the last time this site read the price.
+ * the seconds follow the last time this site read the price. A price from a one-minute candle shows its own age instead,
+ * because reading it again within that minute does not make it newer.
  */
 export function Age({ of: s, plain }: { of: Seen | null | undefined; /** Only the seconds. */ plain?: boolean }) {
   const now = useNow();
@@ -40,7 +41,7 @@ export function Age({ of: s, plain }: { of: Seen | null | undefined; /** Only th
   const state =
     s.fresh === 'off' || s.fresh === 'bad'
       ? s.fresh
-      : s.traded > 0 && trade <= LIVE + 2000
+      : s.traded > 0 && trade <= LIVE + 2000 && !s.byMinute
         ? 'live'
         : s.traded > 0 && trade <= DELAYED
           ? 'delayed'
@@ -53,7 +54,11 @@ export function Age({ of: s, plain }: { of: Seen | null | undefined; /** Only th
       <i aria-hidden="true" />
       {!plain && <b>{QUALITY[state]}</b>}
       <span>
-        {state === 'bad' ? 'a new price is being checked' : `refreshed ${now - s.read < 1500 ? 'now' : `${span(now - s.read)} ago`}`}
+        {state === 'bad'
+          ? 'a new price is being checked'
+          : s.byMinute && s.traded > 0
+            ? `${span(trade)} old`
+            : `refreshed ${now - s.read < 1500 ? 'now' : `${span(now - s.read)} ago`}`}
       </span>
     </span>
   );
@@ -318,7 +323,9 @@ export function Pulse({ v, onNow }: { v: PaperView; onNow: () => void }) {
     <div className="part c-pulse">
       <Age of={oldest} />
       <span className="soft">
-        {v.live ? 'Every trade arrives at once.' : `Prices refresh every ${v.every} seconds, next in ${next} sec.`}
+        {v.live
+          ? 'Every trade arrives at once.'
+          : `A new price comes once a minute. Checked every ${v.every} seconds, next in ${next} sec.`}
       </span>
       {!v.live && (
         <Button

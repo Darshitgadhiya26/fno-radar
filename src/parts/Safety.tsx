@@ -9,7 +9,11 @@ export function Tag({ f, at, plain }: { f: Row['fresh']; at?: string | null; /**
   const now = useApi().snap!.now;
   const m = at ? Math.max(0, Math.round((Date.parse(now + 'Z') - Date.parse(at + 'Z')) / 60000)) : 0;
   const late =
-    !plain && (f === 'delayed' || f === 'old') ? (at ? ` ${m < 60 ? m + ' min' : Math.round(m / 60) + ' h'}` : ', no trade today') : '';
+    !plain && (f === 'delayed' || f === 'old')
+      ? at
+        ? ` ${m < 60 ? Math.max(1, m) + ' min' : Math.round(m / 60) + ' h'}`
+        : ', no trade today'
+      : '';
   return (
     <span className={cx('part c-tag', f)} title={at ? 'Last trade at ' + at.slice(11, 19) : undefined}>
       {QUALITY[f]}
