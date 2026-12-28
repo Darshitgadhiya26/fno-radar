@@ -123,7 +123,8 @@ export function Paper() {
                   </b>
                 </div>
                 <p>
-                  <b>{how(t)}</b> at {clock(t.closed)}, after {span(t.lasted)}.
+                  <b>{how(t)}</b>
+                  {how(t).endsWith(clock(t.closed)) ? '' : ` at ${clock(t.closed)}`}, after {span(t.lasted)}.
                   {t.move !== null && (
                     <>
                       {' '}

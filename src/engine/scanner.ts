@@ -18,7 +18,7 @@ import { PLAN } from './swing';
 import { PlanProof, Step, exitsOf, factsOf, outcome, planVerdict, provePlan, ratingOf, stepOf, NEAR, PRACTICE, onTick } from './today';
 import { TODAY_PROOF } from './today-proof';
 
-interface Slot { st: Stock; hist: Bars | null; today: Bars; at: number; s: Series | null; score: number; setups: Setup[]; ltp: number; /** When the last trade happened, and the newest time the exchange itself gave for one. */ ltpAt: number; exact: number; /** When this site last got an answer with a price, whatever the price was. */ read: number; prev: number; vol: number; busy: boolean; bad: number; /** Looked for the candles that this browser kept of it. */ tried?: boolean; /** The price comes from a one-minute candle, not from a trade that was sent at once. */ byMinute?: boolean; /** A strange price that waits for a second one, the best buyer and seller, and the limits of NSE for today. */ odd?: { ltp: number; at: number } | null; book?: Depth | null; band?: [number, number] | null }
+interface Slot { st: Stock; hist: Bars | null; today: Bars; at: number; s: Series | null; score: number; setups: Setup[]; ltp: number; /** When the last trade happened, and the newest time the exchange itself gave for one. */ ltpAt: number; exact: number; /** When this site last got an answer with a price, whatever the price was. */ read: number; prev: number; vol: number; busy: boolean; bad: number; /** When reading it failed last. `at` stays the time of the last good read. */ failed?: number; /** Looked for the candles that this browser kept of it. */ tried?: boolean; /** The price comes from a one-minute candle, not from a trade that was sent at once. */ byMinute?: boolean; /** A strange price that waits for a second one, the best buyer and seller, and the limits of NSE for today. */ odd?: { ltp: number; at: number } | null; book?: Depth | null; band?: [number, number] | null }
 /** Today's candles of one stock as they were read last, kept for a reload. */
 interface Kept { day: number; at: number; bars: Bars; ltp: number; ltpAt: number; read: number }
 interface Record_ { id: string; time: number; kind: Kind; netR: number }
@@ -44,7 +44,7 @@ export class Scanner {
 
   async start() {
     this.rules = { ...DEFAULTS, ...(await load<Rules>('rules2')) }; this.feed.token = this.rules.token; await this.book.load(); await this.book.loadLock(); this.started = Date.now();
-    this.watch = new Set((await load<string[]>('watch')) ?? []); this.alerts = (await load<Alert[]>('alerts')) ?? []; this.own = (await load<Proof>('proof2')) ?? null; this.plan = (await load<PlanProof>('plan1')) ?? null; this.diary.lines = (await load<LogLine[]>('log1')) ?? []; this.feed.note = (k, t) => this.diary.add(k, t, this.feed.now); void this.checkPrivate(); void this.desk.start(); for (const r of (await load<Record_[]>('record3')) ?? []) this.record.set(r.id, r);
+    this.watch = new Set((await load<string[]>('watch')) ?? []); this.alerts = (await load<Alert[]>('alerts')) ?? []; this.own = (await load<Proof>('proof2')) ?? null; this.plan = (await load<PlanProof>('plan1')) ?? null; this.diary.lines = (await load<LogLine[]>('log1')) ?? []; this.feed.note = (k, t) => this.diary.add(k, t, this.feed.now); this.feed.back = () => this.reload(); void this.checkPrivate(); void this.desk.start(); for (const r of (await load<Record_[]>('record3')) ?? []) this.record.set(r.id, r);
     this.feed.gate.resume((await load<[number, number][]>('spent')) ?? []); setInterval(() => { if (!this.paused) void save('spent', this.feed.gate.used()); }, 3000); addEventListener('online', () => this.wake?.()); this.claim();
     for (let fails = 0; ; ) {
       if (this.paused) { this.phase = 'error'; this.trouble = 'tab'; this.text = 'FNO Radar is open in another tab. Only one tab reads prices at a time, so the request limit is not used up twice.'; await this.nap(864e5); continue; }
@@ -68,7 +68,7 @@ export class Scanner {
     this.text = 'Reading the Nifty'; const n = this.slots.get('NIFTY')!; await this.refresh(n, 0); if (!n.s) throw new UserError('Nifty prices did not load. Check your internet and reload the page.');
     this.phase = 'ready'; this.text = ''; ready(); if (this.book.open.length) void this.catchUp();
     let alive = true; const same = () => alive && !this.paused && dayOf(this.feed.now) === this.day;
-    const worker = async () => { while (same()) { const j = this.next(); if (j) { j.busy = true; if (!j.hist && !j.tried) { j.tried = true; await this.recall(j); j.busy = false; continue; } const f = !!j.st.futKey || j.st.isIndex; if (!f || !j.hist) for (let i = j.hist ? 1 : 0; i < 2; i++) (f ? this.spentLoad : this.spentOther).push(Date.now()); try { await this.refresh(j, this.onPage(j) ? 0.4 : 1); this.warning = null; } catch (e) { j.bad++; j.at = this.feed.now; if (e instanceof UserError) this.warning = e.message; else console.error(e); } j.busy = false; } else await sleep(250); } };
+    const worker = async (_: unknown, n: number) => { while (same()) { const j = this.next(); if (j) { j.busy = true; if (!j.hist && !j.tried) { j.tried = true; await this.recall(j); j.busy = false; continue; } const f = !!j.st.futKey || j.st.isIndex; if (!f || !j.hist) for (let i = j.hist ? 1 : 0; i < 2; i++) (f ? this.spentLoad : this.spentOther).push(Date.now()); try { await this.refresh(j, this.onPage(j) ? 0.4 : 1); this.warning = null; } catch (e) { j.bad++; j.failed = this.feed.now; if (e instanceof UserError) this.warning = e.message; else console.error(e); j.busy = false; if (n && this.down) await sleep(12000); } j.busy = false; } else await sleep(250); } };
     this.useToken(); void save('lists2', null); try { await Promise.all([...Array.from({ length: 10 }, worker), this.clock(same), this.bulk(same)]); } finally { alive = false; this.stopStream?.(); this.stopStream = null; this.ticks = false; }
   }
 
@@ -85,10 +85,10 @@ export class Scanner {
     const now = this.feed.now, m = minuteOf(now), nifty = this.slots.get('NIFTY')!;
     // A candle is complete half a minute after its end. After 15:30 one last read is enough.
     const due = !this.marketDay || m < OPEN ? 0 : Math.min(barStart(now - SETTLE), this.day * DAY + CLOSE * MIN) + SETTLE, stale = (x: Slot) => x.hist !== null && minuteOf(due) > OPEN && x.at < due - (this.pace(x, m) - 5) * MIN, room = !this.marketDay || m < OPEN - 45 || m >= CLOSE + 10 || (this.othersUsed < OTHERS && !(m >= 590 && m < 621)); // 9:50 to 10:20 is kept clear, so the morning leaders are found on time
-    if (nifty.busy) return null; if (stale(nifty)) return nifty;
+    if (nifty.busy) return null; if (stale(nifty) && !(nifty.bad && now - (nifty.failed ?? 0) < 20000)) return nifty;
     let best: Slot | null = null, top = -Infinity;
     for (const x of this.slots.values()) {
-      if (x.busy || (x.bad > 3 && now - x.at < 10 * MIN)) continue; const f = x.st.futKey || x.st.isIndex || this.watch.has(x.st.symbol); let p: number;
+      if (x.busy || (x.bad > 0 && now - (x.failed ?? 0) < (x.bad > 3 ? 10 * MIN : 20000))) continue; const f = x.st.futKey || x.st.isIndex || this.watch.has(x.st.symbol); let p: number;
       // What this browser kept comes first. It costs no request, so nothing that waits for the request limit may stand in its way
       if (!x.hist && !x.tried) { p = 20000 + (this.onPage(x) ? 2 : f ? 1 : 0); if (p > top) { top = p; best = x; } continue; }
       if (!f && !room) continue; if (!x.hist) { p = this.onPage(x) ? 6000 : f ? 5000 : 1000; }
@@ -201,7 +201,7 @@ export class Scanner {
   private room: { used: number | null; quota: number | null; kept: boolean | null } = { used: null, quota: null, kept: null };
   private async measure() { try { const e = await navigator.storage.estimate(); this.room = { used: e.usage ?? null, quota: e.quota ?? null, kept: (await navigator.storage.persisted?.()) ?? null }; } catch { /* an old browser does not say */ } }
   /** Tries again to read the stocks that did not load. */
-  reload() { for (const x of this.slots.values()) if (x.bad) { x.bad = 0; x.at = 0; } }
+  reload() { for (const x of this.slots.values()) x.bad = 0; }
   health() {
     const now = this.feed.now, xs = [...this.slots.values()], seen = xs.filter((x) => x.s), n = this.slots.get('NIFTY'), f = this.feed, count: Record<Fresh, number> = { live: 0, delayed: 0, old: 0, closed: 0, off: 0, bad: 0, none: 0 }; for (const x of seen) count[this.fresh(x)]++;
     const last = Math.max(0, ...seen.map((x) => x.ltpAt)), here = (t: number) => (t ? iso(t + 330 * MIN) : null);

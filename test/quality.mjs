@@ -157,6 +157,39 @@ const make = (more = {}) => {
   );
 }
 
+{
+  const { s, x, go } = make(),
+    n = s.addSlot({ symbol: 'NIFTY', name: 'Nifty 50', key: 'n', futKey: 'n', lot: 65, isIndex: true, expiries: [] });
+  for (const y of [n, x]) {
+    y.hist = {};
+    y.tried = true;
+    y.at = noon - 12 * M;
+  }
+  n.at = noon;
+  x.bad = 1;
+  x.failed = noon - 5000;
+  const soon = s.next();
+  go(noon + 16000);
+  const again = s.next();
+  x.bad = 4;
+  x.failed = noon + 16000;
+  go(noon + 60000);
+  n.at = noon + 60000;
+  const rest = s.next();
+  s.feed.back = () => s.reload();
+  s.feed.back();
+  const back = s.next();
+  n.at = noon - 12 * M;
+  n.bad = 1;
+  n.failed = noon + 59000;
+  const other = s.next();
+  check(
+    'Fault 14: a stock that could not be read is tried again after 20 seconds, rests after four failures, and is read at once when the service is back',
+    soon === null && again === x && rest === null && back === x && x.at === noon - 12 * M,
+  );
+  check('A Nifty that does not load does not hold up all other stocks', other === x);
+}
+
 // ---------- Paper trades between two prices of a minute
 {
   const at = (h, m, sec = 0) => day * 86400000 + ((h * 60 + m) * 60 + sec) * 1000;

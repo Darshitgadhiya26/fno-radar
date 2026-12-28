@@ -21,7 +21,7 @@ export class Feed {
   /** For Data Health: when an answer last came, what went wrong last, and how the live connection is doing. Clock times of this device. */
   okAt = 0; failed: { at: number; text: string } | null = null; link: Link = { state: 'off', tries: 0, retryAt: 0, heardAt: 0, restarts: 0 }; /** How far this device's clock is ahead of the exchange's, in ms. */ skew: number | null = null;
   /** How long the last answers took, in ms, and what the exchange says about each segment. `note` writes the diary of Data Health. */
-  times: number[] = []; status: Record<string, string> = {}; note: (kind: LogKind, text: string) => void = () => {};
+  times: number[] = []; status: Record<string, string> = {}; note: (kind: LogKind, text: string) => void = () => {}; /** The first answer after a failure. Everything that failed meanwhile is read again at once. */ back: () => void = () => {};
 
   /** pri 0 = the person is waiting, or an open paper trade, 0.4 = prices on the screen, 0.5 = a test they started or daily prices, 1 = scanner. */
   private async get(path: string, pri = 1, auth = false): Promise<Json> {
@@ -29,7 +29,7 @@ export class Feed {
       await this.gate.wait(pri); let res: Response; const from = Date.now();
       try { res = await fetch(API + path, { headers: { accept: 'application/json', ...(auth ? { authorization: 'Bearer ' + this.token } : {}) }, signal: timeout(20000) }); }
       catch { if (attempt >= 2) { const text = await this.why(); this.fail(text); throw new UserError(text); } await sleep(1500 * (attempt + 1)); continue; }
-      if (res.ok) { const d = (await res.json()).data, broken = this.failed && this.failed.at > this.okAt; this.okAt = Date.now(); this.times.push(this.okAt - from); if (this.times.length > 60) this.times.shift(); if (broken) this.note('connection', 'Prices are coming in again.'); return d; }
+      if (res.ok) { const d = (await res.json()).data, broken = this.failed && this.failed.at > this.okAt; this.okAt = Date.now(); this.times.push(this.okAt - from); if (this.times.length > 60) this.times.shift(); if (broken) { this.note('connection', 'Prices are coming in again.'); this.back(); } return d; }
       if (res.status === 401 && auth) throw new TokenError('Upstox did not accept the token. Generate a new Analytics Token and paste it in Settings.');
       if ((res.status === 429 || res.status >= 500) && attempt < 3) { if (res.status === 429) { this.gate.pause(20000); this.note('connection', 'Upstox asked to slow down. No requests for 20 seconds.'); } await sleep(4000 * (attempt + 1)); continue; }
       this.fail(`Upstox returned error ${res.status}.`);

@@ -85,7 +85,9 @@ export function Health() {
                 ? h.age !== null && h.age < 120000
                   ? 'Prices are about one minute behind'
                   : 'Prices are a few minutes behind'
-                : 'Prices are old';
+                : f === 'off'
+                  ? 'The price service does not answer'
+                  : 'Prices are old';
   const link =
     h.link.state === 'on'
       ? 'Connected'
@@ -98,7 +100,7 @@ export function Health() {
             : 'Not in use';
   const rows: [string, string][] = [
     ['Where prices come from', 'NSE, through Upstox'],
-    ['Connection', !h.online ? 'Offline' : h.okAt ? 'Working' : 'No answer yet'],
+    ['Connection', !h.online ? 'Offline' : f === 'off' ? 'No answer right now' : h.okAt ? 'Working' : 'No answer yet'],
     ['Last answer from Upstox', time(h.okAt, s.now)],
     ['Newest trade seen', time(h.last, s.now)],
     ['Age of that trade', h.age === null ? 'Unknown' : span(h.age)],
