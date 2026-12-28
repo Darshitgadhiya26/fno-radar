@@ -132,6 +132,31 @@ const make = (more = {}) => {
   );
 }
 
+{
+  const { s } = make({ futKey: 'f' });
+  s.addSlot({ symbol: 'NIFTY', name: 'Nifty 50', key: 'n', futKey: 'n', lot: 65, isIndex: true, expiries: [] }).hist = {};
+  s.slots.get('NIFTY').at = noon;
+  const old = s.addSlot({ symbol: 'OLD', name: 'O', key: 'NSE_EQ|O', futKey: 'o', lot: 1, isIndex: false, expiries: [] }),
+    small = s.addSlot({ symbol: 'SMALL', name: 'S', key: 'NSE_EQ|S', futKey: null, lot: 1, isIndex: false, expiries: [] });
+  old.hist = {};
+  old.at = noon - 20 * M;
+  s.spentLoad = Array(500).fill(Date.now());
+  const turn = [];
+  for (let i = 0; i < 3; i++) {
+    const j = s.next();
+    turn.push(j?.st.symbol);
+    if (j) {
+      j.tried = true;
+      if (j === old) j.busy = true;
+    }
+  }
+  check(
+    'After a reload the kept candles of all stocks come first, also when the request limit is used up',
+    turn.join() === 'AAA,SMALL,AAA',
+    turn.join(),
+  );
+}
+
 // ---------- Strange prices
 {
   const { s, x, go } = make();

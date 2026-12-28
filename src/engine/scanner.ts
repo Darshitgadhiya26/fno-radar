@@ -18,7 +18,7 @@ import { PLAN } from './swing';
 import { PlanProof, Step, exitsOf, factsOf, outcome, planVerdict, provePlan, ratingOf, stepOf, NEAR, PRACTICE, onTick } from './today';
 import { TODAY_PROOF } from './today-proof';
 
-interface Slot { st: Stock; hist: Bars | null; today: Bars; at: number; s: Series | null; score: number; setups: Setup[]; ltp: number; /** When the last trade happened, and the newest time the exchange itself gave for one. */ ltpAt: number; exact: number; /** When this site last got an answer with a price, whatever the price was. */ read: number; prev: number; vol: number; busy: boolean; bad: number; /** The price comes from a one-minute candle, not from a trade that was sent at once. */ byMinute?: boolean; /** A strange price that waits for a second one, the best buyer and seller, and the limits of NSE for today. */ odd?: { ltp: number; at: number } | null; book?: Depth | null; band?: [number, number] | null }
+interface Slot { st: Stock; hist: Bars | null; today: Bars; at: number; s: Series | null; score: number; setups: Setup[]; ltp: number; /** When the last trade happened, and the newest time the exchange itself gave for one. */ ltpAt: number; exact: number; /** When this site last got an answer with a price, whatever the price was. */ read: number; prev: number; vol: number; busy: boolean; bad: number; /** Looked for the candles that this browser kept of it. */ tried?: boolean; /** The price comes from a one-minute candle, not from a trade that was sent at once. */ byMinute?: boolean; /** A strange price that waits for a second one, the best buyer and seller, and the limits of NSE for today. */ odd?: { ltp: number; at: number } | null; book?: Depth | null; band?: [number, number] | null }
 /** Today's candles of one stock as they were read last, kept for a reload. */
 interface Kept { day: number; at: number; bars: Bars; ltp: number; ltpAt: number; read: number }
 interface Record_ { id: string; time: number; kind: Kind; netR: number }
@@ -68,7 +68,7 @@ export class Scanner {
     this.text = 'Reading the Nifty'; const n = this.slots.get('NIFTY')!; await this.refresh(n, 0); if (!n.s) throw new UserError('Nifty prices did not load. Check your internet and reload the page.');
     this.phase = 'ready'; this.text = ''; ready(); if (this.book.open.length) void this.catchUp();
     let alive = true; const same = () => alive && !this.paused && dayOf(this.feed.now) === this.day;
-    const worker = async () => { while (same()) { const j = this.next(); if (j) { j.busy = true; if (!j.hist && (await this.recall(j))) { j.busy = false; continue; } const f = !!j.st.futKey || j.st.isIndex; if (!f || !j.hist) for (let i = j.hist ? 1 : 0; i < 2; i++) (f ? this.spentLoad : this.spentOther).push(Date.now()); try { await this.refresh(j, this.onPage(j) ? 0.4 : 1); this.warning = null; } catch (e) { j.bad++; j.at = this.feed.now; if (e instanceof UserError) this.warning = e.message; else console.error(e); } j.busy = false; } else await sleep(250); } };
+    const worker = async () => { while (same()) { const j = this.next(); if (j) { j.busy = true; if (!j.hist && !j.tried) { j.tried = true; await this.recall(j); j.busy = false; continue; } const f = !!j.st.futKey || j.st.isIndex; if (!f || !j.hist) for (let i = j.hist ? 1 : 0; i < 2; i++) (f ? this.spentLoad : this.spentOther).push(Date.now()); try { await this.refresh(j, this.onPage(j) ? 0.4 : 1); this.warning = null; } catch (e) { j.bad++; j.at = this.feed.now; if (e instanceof UserError) this.warning = e.message; else console.error(e); } j.busy = false; } else await sleep(250); } };
     this.useToken(); void save('lists2', null); try { await Promise.all([...Array.from({ length: 10 }, worker), this.clock(same), this.bulk(same)]); } finally { alive = false; this.stopStream?.(); this.stopStream = null; this.ticks = false; }
   }
 
@@ -89,6 +89,8 @@ export class Scanner {
     let best: Slot | null = null, top = -Infinity;
     for (const x of this.slots.values()) {
       if (x.busy || (x.bad > 3 && now - x.at < 10 * MIN)) continue; const f = x.st.futKey || x.st.isIndex || this.watch.has(x.st.symbol); let p: number;
+      // What this browser kept comes first. It costs no request, so nothing that waits for the request limit may stand in its way
+      if (!x.hist && !x.tried) { p = 20000 + (this.onPage(x) ? 2 : f ? 1 : 0); if (p > top) { top = p; best = x; } continue; }
       if (!f && !room) continue; if (!x.hist) { p = this.onPage(x) ? 6000 : f ? 5000 : 1000; }
       else if (stale(x)) { const h = this.heat(x); p = (h > 60 || (f && m >= 615 && m < 620) ? 9000 : f ? 4000 : 500) + h + (now - x.at) / MIN; }
       else continue;
