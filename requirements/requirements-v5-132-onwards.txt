@@ -1,5 +1,5 @@
 FNO RADAR V5 - TODAY, SWING, LONG TERM
-Requirements 132 to 233 - 28 Dec 2026
+Requirements 132 to 234 - 28 Dec 2026
 
 YOUR WORDS
 1. Shares to buy and sell today, with a clear
@@ -28,7 +28,7 @@ WAIT  = needs something from you
 LATER = not built yet
 RULE  = must stay true all the time
 
-Total 102: DONE 88, PART 5, WAIT 1, LATER 4,
+Total 103: DONE 89, PART 5, WAIT 1, LATER 4,
 RULE 4
 
 WHAT THE TESTS SAID (most important)
@@ -311,6 +311,10 @@ V2. PAPER TRADES TAB (28 Dec 2026)
      opens Paper trades
 233. MEDIUM - DONE - Close trade asks once
      more before it closes
+234. CRITICAL - DONE - No card says Enter now
+     before the price of today is read, or on
+     an old price. Until then it shows Last
+     close with its date
 
 W. RATINGS FROM OTHER WEBSITES
 185. HIGH - DONE - On every card and on every
