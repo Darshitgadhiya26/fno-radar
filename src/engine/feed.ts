@@ -67,6 +67,8 @@ export class Feed {
     if (!old || a !== old.from || b !== old.to) await save(id, { from: a, to: b, bars });
     return days(bars, from, to);
   }
+  /** The same candles without asking anyone, or null when some are not in this browser yet. */
+  async saved(key: string, from: number, to: number): Promise<Bars | null> { const old = await load<{ from: number; to: number; bars: Bars }>('c2:' + key); return old && old.from <= from && old.to >= to ? days(old.bars, from, to) : null; }
   private async fetchDays(key: string, from: number, to: number, pri: number) {
     const all: number[][] = []; // at most one month per call for 5-minute candles
     for (let a = from; a <= to; a += 28) all.push(...rows(await this.get(`/v3/historical-candle/${encodeURIComponent(key)}/minutes/5/${isoDay(Math.min(a + 27, to))}/${isoDay(a)}`, pri)));
@@ -173,12 +175,17 @@ export class Gate {
   resume(used: [number, number][]) { const n = Date.now(), all = used.filter(([t]) => t <= n + 10000).flatMap(([t, c]) => Array<number>(c).fill(Math.min(t, n))).sort((a, b) => a - b); if (all.length > this.hits.length) this.hits = all; }
   pause(ms: number) { this.until = Date.now() + ms; }
   wait(pri: number) { return new Promise<void>((go) => { const i = this.queue.findIndex((q) => q.pri > pri); this.queue.splice(i < 0 ? this.queue.length : i, 0, { pri, go }); void this.pump(); }); }
+  /** Milliseconds until a request of this priority may go. */
+  delay(pri: number) {
+    const n = this.trim(), share = pri >= 1 ? 0.75 : pri >= 0.5 ? 0.85 : pri > 0 ? 0.95 : 1;
+    return Math.max(0, this.until - n, ...this.limits.map(([all, per]) => { const max = Math.floor(per > 60 * MIN / 4 ? all * (share + 1) / 2 : all * share); return this.hits.length < max ? 0 : per - (n - this.hits[this.hits.length - max]); }));
+  }
   private async pump() {
     if (this.busy) return; this.busy = true;
     while (this.queue.length) {
-      const n = this.trim(), p = this.queue[0].pri, share = p >= 1 ? 0.75 : p >= 0.5 ? 0.85 : p > 0 ? 0.95 : 1, wait = Math.max(0, this.until - n, ...this.limits.map(([all, per]) => { const max = Math.floor(per > 60 * MIN / 4 ? all * (share + 1) / 2 : all * share); return this.hits.length < max ? 0 : per - (n - this.hits[this.hits.length - max]); }));
+      const wait = this.delay(this.queue[0].pri);
       if (wait > 0) { await sleep(Math.min(wait + 5, 200)); continue; }
-      this.hits.push(n); this.queue.shift()!.go();
+      this.hits.push(Date.now()); this.queue.shift()!.go();
     }
     this.busy = false;
   }
