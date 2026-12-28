@@ -1,7 +1,7 @@
 import { BAR, CLOSE, DAY, MIN, OPEN } from './core';
 
-/** How far a price can be trusted. Closed: the market is shut and this is the last price of the session. */
-export type Fresh = 'live' | 'delayed' | 'old' | 'closed';
+/** How far a price can be trusted. Closed: the market is shut and this is the last price of the session. Off, bad and none come from quality.ts. */
+export type Fresh = 'live' | 'delayed' | 'old' | 'closed' | 'off' | 'bad' | 'none';
 export const LIVE = MIN, DELAYED = 15 * MIN;
 /** A new paper trade needs a price from the last two minutes. Getting out may use one up to 15 minutes old. */
 export const ENTRY_AGE = 2 * MIN, EXIT_AGE = DELAYED;

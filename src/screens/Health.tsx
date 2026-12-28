@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { CompanyState, HealthView, clock, cx, day, useApi } from '../api';
+import { CompanyState, HealthView, clock, cx, day, price, useApi } from '../api';
 import { Button, Notice } from '../design/kit';
 import { useCall, useEvery } from '../hooks';
+import { Fresh } from '../engine/health';
 import { Tag } from '../parts/Safety';
 import './Health.css';
 
@@ -17,6 +18,30 @@ const span = (ms: number) => {
         ? `${Math.round(s / 3600)} hours`
         : `${Math.round(s / 86400)} days`;
 };
+
+/** What each state means, in the order from good to bad. */
+const STATES: [Fresh, string][] = [
+  ['live', 'last trade within a minute'],
+  ['delayed', 'last trade 1 to 15 minutes ago'],
+  ['old', 'older, or no trade today'],
+  ['off', 'the price service does not answer'],
+  ['bad', 'a strange price is being checked'],
+  ['none', 'no price came in yet'],
+  ['closed', 'last price of the session'],
+];
+/** What the price source really offers, checked in its documentation on 28 December 2026. Nothing here is guessed when it is missing. */
+const OFFER: [string, 'yes' | 'token' | 'no', string][] = [
+  ['Prices, candles, volume, VWAP, open interest', 'yes', 'every few seconds to minutes'],
+  ['Every trade at once', 'token', 'live connection'],
+  ['Buyer, seller, spread and NSE limits', 'token', 'shares, futures, options'],
+  ['Greeks and volatility of options from the exchange feed', 'token', 'without it the app works out delta and theta itself'],
+  ['Results, news, owners, dividends', 'token', 'large shares'],
+  ['Buying and selling of foreign and Indian funds', 'token', 'planned'],
+  ['Delivery volume', 'no', 'Upstox does not offer it'],
+  ['Calendar of results and economic events', 'no', 'Upstox does not offer it'],
+  ['Years of past option prices', 'no', 'only with a paid Upstox plan'],
+];
+const mb = (v: number | null) => (v === null ? 'Unknown' : v < 1e6 ? 'under 1 MB' : `${Math.round(v / 1e6).toLocaleString('en-IN')} MB`);
 
 const companyText = (c: CompanyState | null, token: boolean) =>
   !c?.reach
@@ -83,6 +108,15 @@ export function Health() {
           ['Late or repeated ticks ignored', String(h.late + h.twice)],
         ] as [string, string][])
       : []),
+    [
+      'Time for one answer',
+      h.speed
+        ? `usually ${h.speed.usual.toLocaleString('en-IN')} ms, slowest ${h.speed.slow.toLocaleString('en-IN')} ms`
+        : 'Not measured yet',
+    ],
+    ...(h.tokenEnds ? ([['Your token ends on', day(new Date(h.tokenEnds).toISOString(), true)]] as [string, string][]) : []),
+    ...(h.status.NSE_EQ ? ([['NSE says about shares', h.status.NSE_EQ]] as [string, string][]) : []),
+    ...(h.status.NSE_FO ? ([['NSE says about futures and options', h.status.NSE_FO]] as [string, string][]) : []),
     ['Company results and news', companyText(co, h.token)],
     ['Requests in 30 minutes', `${Math.max(0, h.used).toLocaleString('en-IN')} of ${h.limit.toLocaleString('en-IN')}`],
     [
@@ -128,25 +162,15 @@ export function Health() {
             {h.loaded} of {h.total} stocks and indices loaded
           </h3>
           <dl>
-            {(['live', 'delayed', 'old', 'closed'] as const)
-              .filter((k) => h.count[k] > 0 || (h.open && k !== 'closed'))
-              .map((k) => (
-                <div key={k}>
-                  <dt>
-                    <Tag f={k} plain />
-                    <span className="soft">
-                      {k === 'live'
-                        ? 'last trade within a minute'
-                        : k === 'delayed'
-                          ? 'last trade 1 to 15 minutes ago'
-                          : k === 'old'
-                            ? 'older, or no trade today'
-                            : 'last price of the session'}
-                    </span>
-                  </dt>
-                  <dd>{h.count[k]}</dd>
-                </div>
-              ))}
+            {STATES.filter(([k]) => (h.open ? k !== 'closed' : k === 'closed' || h.count[k] > 0)).map(([k, says]) => (
+              <div key={k}>
+                <dt>
+                  <Tag f={k} plain />
+                  <span className="soft">{says}</span>
+                </dt>
+                <dd>{h.count[k]}</dd>
+              </div>
+            ))}
           </dl>
           {h.failing.length > 0 && (
             <>
@@ -187,7 +211,84 @@ export function Health() {
             <p className="up">No stock failed and no candles are missing.</p>
           )}
         </section>
+        <section className="panel">
+          <h3>{h.refusals ? `${h.refusals} strange price${h.refusals === 1 ? ' was' : 's were'} not used` : 'Strange prices'}</h3>
+          <p className="soft sm">
+            A price far from the last one, outside the limits of NSE or with a time in the future is held back until a second, later trade
+            says the same. Until then no signal and no paper trade uses it, and no stop loss is hit by it.
+          </p>
+          {h.refused.length > 0 ? (
+            <dl>
+              {h.refused.map((r, i) => (
+                <div key={i}>
+                  <dt>
+                    {r.at.slice(11, 19)} {r.symbol}
+                  </dt>
+                  <dd>
+                    {price(r.ltp)}, last was {price(r.last)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="up">None since you opened the site.</p>
+          )}
+          {h.damaged > 0 && <p>{h.damaged.toLocaleString('en-IN')} damaged candles were left out.</p>}
+        </section>
+        <section className="panel">
+          <h3>Your saved data</h3>
+          {h.storage.text ? <Notice>{h.storage.text}</Notice> : <p className="up">Trades, settings and calls are being saved.</p>}
+          <dl>
+            <div>
+              <dt>Used in this browser</dt>
+              <dd>{mb(h.storage.used)}</dd>
+            </div>
+            <div>
+              <dt>Protected from automatic cleaning</dt>
+              <dd>{h.storage.kept === null ? 'Unknown' : h.storage.kept ? 'Yes' : 'No'}</dd>
+            </div>
+          </dl>
+          <p className="soft sm">
+            {h.storage.kept === false && 'The browser may delete it when the device runs out of space. '}
+            Save a backup in <a href="#/settings">Settings</a> from time to time.
+          </p>
+        </section>
+        <section className="panel">
+          <h3>What this app can get</h3>
+          <dl>
+            {OFFER.map(([name, can, says]) => (
+              <div key={name}>
+                <dt>
+                  {name}
+                  <span className="soft sm">{says}</span>
+                </dt>
+                <dd className={cx(can === 'no' && 'soft')}>
+                  {can === 'yes' ? 'Yes' : can === 'token' ? (h.token ? 'Yes' : 'Needs the token') : 'Unavailable'}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section className="panel">
+          <h3>Diary</h3>
+          <p className="soft sm">
+            What went wrong and what came back. It holds no token, no amounts and no trades, and stays in this browser.
+          </p>
+          {h.diary.length > 0 ? (
+            <ol>
+              {h.diary.map((l, i) => (
+                <li key={i}>
+                  <b>{l.at.slice(0, 10) === s.now.slice(0, 10) ? l.at.slice(11, 19) : `${day(l.at)}, ${clock(l.at)}`}</b> {l.text}
+                  {l.n > 1 && <span className="soft"> {l.n} times</span>}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="soft">Nothing yet.</p>
+          )}
+        </section>
       </div>
+      <p className="soft sm">Version {__VERSION__}</p>
     </div>
   );
 }

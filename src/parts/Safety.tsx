@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Row, TradeCheck as Judged, clock, cx, day, errorText, price, rupees, useApi } from '../api';
 import { Button } from '../design/kit';
+import { QUALITY } from '../engine/quality';
 import './Safety.css';
 
-const NAME = { live: 'Live', delayed: 'Delayed', old: 'Old', closed: 'Closed' } as const;
 /** Says how far a price can be trusted. The time is that of the last trade, not of the download. */
 export function Tag({ f, at, plain }: { f: Row['fresh']; at?: string | null; /** Only the word, without the age. */ plain?: boolean }) {
   const now = useApi().snap!.now;
@@ -12,7 +12,7 @@ export function Tag({ f, at, plain }: { f: Row['fresh']; at?: string | null; /**
     !plain && (f === 'delayed' || f === 'old') ? (at ? ` ${m < 60 ? m + ' min' : Math.round(m / 60) + ' h'}` : ', no trade today') : '';
   return (
     <span className={cx('part c-tag', f)} title={at ? 'Last trade at ' + at.slice(11, 19) : undefined}>
-      {NAME[f]}
+      {QUALITY[f]}
       {late}
     </span>
   );

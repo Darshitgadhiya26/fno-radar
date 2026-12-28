@@ -146,7 +146,15 @@ worker.onmessage = ({ data: m }) => {
 worker.onerror = () => patch({ stopped: true });
 
 /** Asks the engine for something by name. */
+let asked = false;
+/** Asks the browser not to clean this site's data away by itself. Only after something worth keeping was made, because some browsers ask the person. */
+function protect(name: string) {
+  if (asked || !/^(take|saveSettings|addOwn|note|restore)/.test(name)) return;
+  asked = true;
+  void navigator.storage?.persist?.().catch(() => {});
+}
 function call<T = void>(name: string, ...args: unknown[]) {
+  protect(name);
   return new Promise<T>((ok, fail) => {
     const id = ++lastId;
     waiting.set(id, { ok: ok as (v: unknown) => void, fail });

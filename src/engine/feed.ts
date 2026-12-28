@@ -1,4 +1,5 @@
 import { tradedBy } from './health';
+import { Depth, LogKind, goodCandle } from './quality';
 import { Bars, DAY, MIN, Quote, Stock, UserError, dayOf, days, emptyBars, isoDay, istNow, join, pack, sleep } from './core';
 import { Lists, fetchLists } from './lists';
 import { load, save } from './store';
@@ -19,22 +20,25 @@ export class Feed {
 
   /** For Data Health: when an answer last came, what went wrong last, and how the live connection is doing. Clock times of this device. */
   okAt = 0; failed: { at: number; text: string } | null = null; link: Link = { state: 'off', tries: 0, retryAt: 0, heardAt: 0, restarts: 0 }; /** How far this device's clock is ahead of the exchange's, in ms. */ skew: number | null = null;
+  /** How long the last answers took, in ms, and what the exchange says about each segment. `note` writes the diary of Data Health. */
+  times: number[] = []; status: Record<string, string> = {}; note: (kind: LogKind, text: string) => void = () => {};
 
   /** pri 0 = the person is waiting, or an open paper trade, 0.4 = prices on the screen, 0.5 = a test they started or daily prices, 1 = scanner. */
   private async get(path: string, pri = 1, auth = false): Promise<Json> {
     for (let attempt = 0; ; attempt++) {
-      await this.gate.wait(pri); let res: Response;
+      await this.gate.wait(pri); let res: Response; const from = Date.now();
       try { res = await fetch(API + path, { headers: { accept: 'application/json', ...(auth ? { authorization: 'Bearer ' + this.token } : {}) }, signal: timeout(20000) }); }
-      catch { if (attempt >= 2) { const text = await this.why(); this.failed = { at: Date.now(), text }; throw new UserError(text); } await sleep(1500 * (attempt + 1)); continue; }
-      if (res.ok) { const d = (await res.json()).data; this.okAt = Date.now(); return d; }
+      catch { if (attempt >= 2) { const text = await this.why(); this.fail(text); throw new UserError(text); } await sleep(1500 * (attempt + 1)); continue; }
+      if (res.ok) { const d = (await res.json()).data, broken = this.failed && this.failed.at > this.okAt; this.okAt = Date.now(); this.times.push(this.okAt - from); if (this.times.length > 60) this.times.shift(); if (broken) this.note('connection', 'Prices are coming in again.'); return d; }
       if (res.status === 401 && auth) throw new TokenError('Upstox did not accept the token. Generate a new Analytics Token and paste it in Settings.');
-      if ((res.status === 429 || res.status >= 500) && attempt < 3) { if (res.status === 429) this.gate.pause(20000); await sleep(4000 * (attempt + 1)); continue; }
-      this.failed = { at: Date.now(), text: `Upstox returned error ${res.status}.` };
+      if ((res.status === 429 || res.status >= 500) && attempt < 3) { if (res.status === 429) { this.gate.pause(20000); this.note('connection', 'Upstox asked to slow down. No requests for 20 seconds.'); } await sleep(4000 * (attempt + 1)); continue; }
+      this.fail(`Upstox returned error ${res.status}.`);
       if (res.status === 429 || res.status === 403) { this.trouble = 'refused'; throw new UserError(REFUSED + ` (Error ${res.status}.)`); }
       throw new UserError(`The price service returned error ${res.status}.`);
     }
   }
 
+  private fail(text: string) { this.failed = { at: Date.now(), text }; this.note('connection', text); }
   /** What went wrong the last time a request got no answer. */
   trouble: 'offline' | 'refused' | 'unreachable' | null = null; private asked = 0; private reason: Promise<string> | null = null;
   /** The browser hides the cause of a failed request. A second one that ignores the answer tells whether the server is there at all. */
@@ -78,7 +82,7 @@ export class Feed {
   async today(key: string, pri = 1, minutes = 5) { return pack(rows(await this.get(`/v3/historical-candle/intraday/${encodeURIComponent(key)}/minutes/${minutes}`, pri))); }
   /** Last trade of anything, when it happened, today's volume and open interest. Null when it has not traded today. One-minute candles date the trade best. */
   async contract(key: string, pri = 0, minutes = 5): Promise<{ ltp: number; vol: number; oi: number; t: number } | null> {
-    const now = this.now, c = ((await this.get(`/v3/historical-candle/intraday/${encodeURIComponent(key)}/minutes/${minutes}`, pri))?.candles ?? []) as Json[]; if (!c.length) return null;
+    const now = this.now, c = (((await this.get(`/v3/historical-candle/intraday/${encodeURIComponent(key)}/minutes/${minutes}`, pri))?.candles ?? []) as Json[]).filter((x) => sound(x)); if (!c.length) return null;
     c.sort((a, b) => (a[0] < b[0] ? 1 : -1)); return { ltp: c[0][4], vol: c.reduce((s, x) => s + x[5], 0), oi: c[0][6] ?? 0, t: tradedBy(stamp(c[0][0]), minutes, now) };
   }
   private daily_ = new Map<string, Promise<number[][]>>();
@@ -91,16 +95,16 @@ export class Feed {
   /** The same without remembering it, for long periods of many stocks. One call may cover ten years. */
   async dailyRows(key: string, from: number, to: number, pri: number): Promise<number[][]> {
     const d = await this.get(`/v3/historical-candle/${encodeURIComponent(key)}/days/1/${isoDay(to)}/${isoDay(from)}`, pri);
-    return ((d?.candles ?? []) as Json[]).map((c) => [stamp(c[0]), +c[1], +c[2], +c[3], +c[4], +c[5], +(c[6] ?? 0)]).sort((a, b) => a[0] - b[0]);
+    return ((d?.candles ?? []) as Json[]).filter((c) => sound(c)).map((c) => [stamp(c[0]), +c[1], +c[2], +c[3], +c[4], +c[5], +(c[6] ?? 0)]).sort((a, b) => a[0] - b[0]);
   }
 
   // ---- With the free token ----
   /** One small request, to tell the person right away when a token does not work. */
   async tryToken(token: string) { const old = this.token; this.token = token; try { await this.get('/v2/market-quote/quotes?instrument_key=' + encodeURIComponent('NSE_INDEX|Nifty 50'), 0, true); } catch (e) { this.token = old; throw e; } }
   async quotes(keys: string[], pri = 0) {
-    const r = new Map<string, Quote & { t: number; vol: number; avg: number; buy: number; sell: number; open: number; high: number; low: number }>();
+    const r = new Map<string, Quote & { t: number; vol: number; avg: number; buy: number; sell: number; open: number; high: number; low: number; depth: Depth | null; band: [number, number] | null }>(), at = this.now, side = (q: Json, k: 'buy' | 'sell') => q.depth?.[k]?.[0] ?? {};
     for (let i = 0; i < keys.length; i += 450) for (const q of Object.values<Json>((await this.get('/v2/market-quote/quotes?instrument_key=' + keys.slice(i, i + 450).map(encodeURIComponent).join(','), pri, true)) ?? {}))
-      if (q?.last_price > 0 && q.instrument_token) r.set(q.instrument_token, { t: +q.last_trade_time > 0 ? +q.last_trade_time + 330 * MIN : 0, ltp: q.last_price, prev: q.last_price - (q.net_change ?? 0), oi: q.oi ?? 0, vol: q.volume ?? 0, avg: q.average_price ?? 0, buy: q.total_buy_quantity ?? 0, sell: q.total_sell_quantity ?? 0, open: q.ohlc?.open ?? 0, high: q.ohlc?.high ?? 0, low: q.ohlc?.low ?? 0 });
+      if (q?.last_price > 0 && q.instrument_token) r.set(q.instrument_token, { t: +q.last_trade_time > 0 ? +q.last_trade_time + 330 * MIN : 0, ltp: q.last_price, prev: q.last_price - (q.net_change ?? 0), oi: q.oi ?? 0, vol: q.volume ?? 0, avg: q.average_price ?? 0, buy: q.total_buy_quantity ?? 0, sell: q.total_sell_quantity ?? 0, open: q.ohlc?.open ?? 0, high: q.ohlc?.high ?? 0, low: q.ohlc?.low ?? 0, depth: side(q, 'buy').price > 0 || side(q, 'sell').price > 0 ? { bid: +side(q, 'buy').price || 0, ask: +side(q, 'sell').price || 0, bidQty: +side(q, 'buy').quantity || 0, askQty: +side(q, 'sell').quantity || 0, at } : null, band: q.lower_circuit_limit > 0 && q.upper_circuit_limit > q.lower_circuit_limit ? [q.lower_circuit_limit, q.upper_circuit_limit] : null });
     return r;
   }
   /** Company data and news. A company without data is normal, so these answers never count as a broken connection. */
@@ -114,17 +118,19 @@ export class Feed {
   /**
    * Every trade as it happens, over one connection that Upstox keeps open. Returns a function that stops it.
    * `busy` says whether trades should be coming in: a connection that stays silent then is dead, even if the browser calls it open.
+   * `want` on the returned function changes what is sent while it runs: every trade of `all`, and for `near` also buyer, seller, volume and Greeks.
    */
   stream(keys: string[], tick: (t: Tick) => void, state: (on: boolean) => void, busy: () => boolean) {
-    let ws: WebSocket | null = null, stop = false, timer: ReturnType<typeof setTimeout> | undefined, openedAt = 0; const link = this.link = { state: 'connecting', tries: 0, retryAt: 0, heardAt: 0, restarts: 0 } as Link;
+    let ws: WebSocket | null = null, stop = false, timer: ReturnType<typeof setTimeout> | undefined, openedAt = 0, base = new Set(keys), close = new Set<string>(); const send = (method: string, mode: string, list: string[]) => { for (let i = 0; i < list.length; i += 500) ws?.send(new TextEncoder().encode(JSON.stringify({ guid: `fno-${method}-${mode}-${i}`, method, data: { mode, instrumentKeys: list.slice(i, i + 500) } }))); };
+    const link = this.link = { state: 'connecting', tries: 0, retryAt: 0, heardAt: 0, restarts: 0 } as Link;
     const go = async () => {
       if (stop) return; link.state = 'connecting';
       try {
         const d = await this.get('/v3/feed/market-data-feed/authorize', 0, true), url = d?.authorized_redirect_uri ?? d?.authorizedRedirectUri; if (!/^wss:\/\/[\w.-]+\.upstox\.com\//.test(url ?? '')) throw new Error('no stream address'); if (stop) return;
         const mine = (ws = new WebSocket(url)); ws.binaryType = 'arraybuffer';
-        ws.onopen = () => { openedAt = link.heardAt = Date.now(); link.state = 'on'; for (let i = 0; i < keys.length; i += 500) mine.send(new TextEncoder().encode(JSON.stringify({ guid: 'fno' + i, method: 'sub', data: { mode: 'ltpc', instrumentKeys: keys.slice(i, i + 500) } }))); state(true); };
+        ws.onopen = () => { openedAt = link.heardAt = Date.now(); link.state = 'on'; if (ws === mine) { send('sub', 'ltpc', [...base].filter((k) => !close.has(k))); send('sub', 'full', [...close]); } this.note('connection', 'Trade-by-trade connection is on.'); state(true); };
         ws.onmessage = (e) => {
-          if (!(e.data instanceof ArrayBuffer)) return; const m = readFeed(new Uint8Array(e.data)); link.heardAt = Date.now(); if (m.now) this.skew = link.heardAt - m.now;
+          if (!(e.data instanceof ArrayBuffer)) return; const m = readFeed(new Uint8Array(e.data)); link.heardAt = Date.now(); if (m.now) this.skew = link.heardAt - m.now; Object.assign(this.status, m.status);
           if (link.heardAt - openedAt > 10000) link.tries = 0; // only a connection that lasts counts as a good one
           for (const t of m.ticks) tick(t);
         };
@@ -132,33 +138,59 @@ export class Feed {
       } catch (e) { state(false); if (e instanceof TokenError) link.state = 'off'; else again(); }
     };
     // 3, 6, 12, 24, 48 and then 60 seconds, a little uneven so that many devices never knock at the same moment
-    const again = () => { if (stop) return; const wait = Math.min(60000, 3000 * 2 ** link.tries++) * (0.85 + Math.random() * 0.3); link.state = 'waiting'; link.restarts++; link.retryAt = Date.now() + wait; clearTimeout(timer); timer = setTimeout(go, wait); };
+    const again = () => { if (stop) return; const wait = Math.min(60000, 3000 * 2 ** link.tries++) * (0.85 + Math.random() * 0.3); link.state = 'waiting'; link.restarts++; this.note('connection', 'Trade-by-trade connection broke. It connects again by itself.'); link.retryAt = Date.now() + wait; clearTimeout(timer); timer = setTimeout(go, wait); };
     const pulse = setInterval(() => { if (link.state === 'on' && busy() && Date.now() - link.heardAt > 30000) { const dead = ws; ws = null; dead?.close(); state(false); again(); } }, 5000);
-    void go(); return () => { stop = true; clearTimeout(timer); clearInterval(pulse); link.state = 'off'; const w = ws; ws = null; w?.close(); };
+    const want = (all: string[], near: string[]) => {
+      const was = { base, close }; close = new Set(near); base = new Set([...all, ...near]); if (link.state !== 'on' || !ws) return;
+      const fresh = [...base].filter((k) => !was.base.has(k)), had = [...base].filter((k) => was.base.has(k));
+      send('unsub', 'ltpc', [...was.base].filter((k) => !base.has(k))); send('sub', 'ltpc', fresh.filter((k) => !close.has(k))); send('sub', 'full', fresh.filter((k) => close.has(k)));
+      send('change_mode', 'full', had.filter((k) => close.has(k) && !was.close.has(k))); send('change_mode', 'ltpc', had.filter((k) => !close.has(k) && was.close.has(k)));
+    };
+    void go(); return Object.assign(() => { stop = true; clearTimeout(timer); clearInterval(pulse); link.state = 'off'; const w = ws; ws = null; w?.close(); }, { want });
   }
 }
 export interface Link { state: 'off' | 'connecting' | 'on' | 'waiting'; tries: number; /** This device's clock. */ retryAt: number; heardAt: number; restarts: number }
 /** `t` is when the trade happened, in Indian time, or 0 when the message does not say. */
-export interface Tick { key: string; ltp: number; prev: number; t: number }
+export interface Tick { key: string; ltp: number; prev: number; t: number; more?: More }
+/** What the full mode adds. Zero means that the message did not say. */
+export interface More { bid: number; ask: number; bidQty: number; askQty: number; avg: number; vol: number; oi: number; iv: number; delta: number; theta: number; gamma: number; vega: number; rho: number }
+export type Stream = (() => void) & { want: (all: string[], near: string[]) => void };
+const SEGMENT = ['pre-open', 'pre-open over', 'open', 'closed', 'closing', 'closed'];
 
 /** "2026-12-24T09:15:00+05:30" is already Indian time, so its clock text is read as it stands. */
 const stamp = (t: string) => Date.parse(String(t).slice(0, 19) + 'Z');
-const rows = (d: Json): number[][] => (d?.candles ?? []).map((c: Json[]) => [stamp(c[0]), +c[1], +c[2], +c[3], +c[4], +c[5]]);
+/** Candles that contradict themselves are left out and counted. The hole then shows up as a missing candle. */
+export const damaged = { n: 0 };
+const sound = (c: Json[]) => { const ok = goodCandle(+c[1], +c[2], +c[3], +c[4]); if (!ok) damaged.n++; return ok; };
+const rows = (d: Json): number[][] => ((d?.candles ?? []) as Json[][]).filter(sound).map((c: Json[]) => [stamp(c[0]), +c[1], +c[2], +c[3], +c[4], +c[5]]);
 
 export const readTicks = (b: Uint8Array) => readFeed(b).ticks;
-/** Reads Upstox's MarketDataFeedV3 protobuf messages: the last price, its time and yesterday's close are needed, and the exchange's clock. */
-export function readFeed(b: Uint8Array): { ticks: Tick[]; now: number } {
-  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), text = new TextDecoder(), out: Tick[] = []; let clock = 0;
+/** Reads Upstox's MarketDataFeedV3 protobuf messages. The field numbers are those of MarketDataFeedV3.proto in the official package upstox-js-sdk 2.33.0. */
+export function readFeed(b: Uint8Array): { ticks: Tick[]; now: number; status: Record<string, string> } {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), text = new TextDecoder(), out: Tick[] = [], status: Record<string, string> = {}; let clock = 0;
   const varint = (p: { i: number }) => { let r = 0, m = 1; for (;;) { const x = b[p.i++]; r += (x & 127) * m; if (x < 128) return r; m *= 128; } };
   const walk = (from: number, to: number, on: (field: number, wire: number, a: number, z: number) => void) => {
     const p = { i: from }; while (p.i < to) { const tag = varint(p), w = tag & 7, f = tag >>> 3; if (w === 0) on(f, 0, varint(p), 0); else { const n = w === 1 ? 8 : w === 5 ? 4 : w === 2 ? varint(p) : -1; if (n < 0) return; on(f, w, p.i, p.i + n); p.i += n; } }
   };
   walk(0, b.length, (f, w, a, z) => {
-    if (f === 3 && w === 0) clock = a; if (f !== 2 || w !== 2) return; let key = '', ltp = 0, prev = 0, at = 0; const ltpc = (x: number, y: number) => walk(x, y, (g, h, i) => { if (h === 0 && g === 2 && i > 0) at = i + 330 * MIN; if (h === 1 && g === 1) ltp = v.getFloat64(i, true); if (h === 1 && g === 4) prev = v.getFloat64(i, true); });
-    walk(a, z, (g, h, i, j) => { if (g === 1) key = text.decode(b.subarray(i, j)); else if (g === 2) walk(i, j, (k, _, x, y) => { if (_ !== 2) return; if (k === 1) ltpc(x, y); else if (k === 2) walk(x, y, (_1, w2, q, r) => w2 === 2 && walk(q, r, (m, _3, s, t) => { if (m === 1) ltpc(s, t); })); else if (k === 3) walk(x, y, (m, _3, s, t) => { if (m === 1) ltpc(s, t); }); }); });
-    if (key && ltp > 0) out.push({ key, ltp, prev, t: at });
+    if (f === 3 && w === 0) clock = a;
+    if (f === 4 && w === 2) walk(a, z, (g, h, i, j) => { if (g !== 1 || h !== 2) return; let name = '', v1 = 0; walk(i, j, (k, l, x, y) => { if (k === 1 && l === 2) name = text.decode(b.subarray(x, y)); if (k === 2 && l === 0) v1 = x; }); if (name) status[name] = SEGMENT[v1] ?? 'unknown'; });
+    if (f !== 2 || w !== 2) return; let key = '', ltp = 0, prev = 0, at = 0; const more: More = { bid: 0, ask: 0, bidQty: 0, askQty: 0, avg: 0, vol: 0, oi: 0, iv: 0, delta: 0, theta: 0, gamma: 0, vega: 0, rho: 0 }; let full = false;
+    const num = (h: number, i: number) => (h === 1 ? v.getFloat64(i, true) : h === 0 ? i : 0);
+    const ltpc = (x: number, y: number) => walk(x, y, (g, h, i) => { if (h === 0 && g === 2 && i > 0) at = i + 330 * MIN; if (h === 1 && g === 1) ltp = v.getFloat64(i, true); if (h === 1 && g === 4) prev = v.getFloat64(i, true); });
+    const quote = (x: number, y: number) => walk(x, y, (g, h, i) => { if (g === 1) more.bidQty = num(h, i); else if (g === 2) more.bid = num(h, i); else if (g === 3) more.askQty = num(h, i); else if (g === 4) more.ask = num(h, i); });
+    const greeks = (x: number, y: number) => walk(x, y, (g, h, i) => { const k = (['', 'delta', 'theta', 'gamma', 'vega', 'rho'] as const)[g]; if (k) more[k] = num(h, i); });
+    /** Volume, average price, open interest and volatility stand under other numbers in the two shapes that carry them. */
+    const wide = (x: number, y: number, at: { vol: number; oi: number; iv: number; avg: number }, depth: (p: number, q: number) => void) => { full = true; walk(x, y, (m, h, p, q) => { if (m === 1 && h === 2) ltpc(p, q); else if (m === 2 && h === 2) depth(p, q); else if (m === 3 && h === 2) greeks(p, q); else if (m === at.vol) more.vol = num(h, p); else if (m === at.oi) more.oi = num(h, p); else if (m === at.iv) more.iv = num(h, p); else if (m === at.avg) more.avg = num(h, p); }); };
+    walk(a, z, (g, _h, i, j) => {
+      if (g === 1) key = text.decode(b.subarray(i, j)); else if (g === 2) walk(i, j, (k, l, x, y) => {
+        if (l !== 2) return; if (k === 1) ltpc(x, y); else if (k === 3) wide(x, y, { vol: 4, oi: 5, iv: 6, avg: -1 }, quote);
+        else if (k === 2) walk(x, y, (u, w2, q, r) => { if (w2 !== 2) return; if (u === 2) walk(q, r, (m, h, s, t) => { if (m === 1 && h === 2) ltpc(s, t); }); else if (u === 1) { let first = true; wide(q, r, { vol: 6, oi: 7, iv: 8, avg: 5 }, (s, t) => walk(s, t, (m, h, c, d) => { if (m === 1 && h === 2 && first) { first = false; quote(c, d); } })); } });
+      });
+    });
+    if (key && ltp > 0) out.push({ key, ltp, prev, t: at, ...(full ? { more } : {}) });
   });
-  return { ticks: out, now: clock };
+  return { ticks: out, now: clock, status };
 }
 
 /** Keeps under several request limits at once. A quarter of each is kept free for what the person opens, so a tap never waits behind the scanner, and prices on the screen never wait behind a long read. */

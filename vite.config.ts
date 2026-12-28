@@ -5,6 +5,7 @@ import { defineConfig } from 'vite';
 const one = !!process.env.ONEFILE;
 export default defineConfig({
   base: './',
+  define: { __VERSION__: JSON.stringify(process.env.npm_package_version ?? '') },
   plugins: [react()],
   worker: { format: 'es', rollupOptions: { output: { entryFileNames: 'assets/engine-[hash].js' } } },
   build: {

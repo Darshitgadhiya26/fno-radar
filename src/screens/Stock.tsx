@@ -532,6 +532,7 @@ export function Stock() {
                 )}
                 {b && <Notice>{b}</Notice>}
               </section>
+              <MarketData d={d.data} isIndex={d.isIndex} />
               <section className="panel">
                 <h3>Price levels</h3>
                 <dl>
@@ -616,5 +617,49 @@ export function Stock() {
         </div>
       </div>
     </div>
+  );
+}
+
+const count = (n: number) => Math.round(n).toLocaleString('en-IN');
+/** What the exchange says about this share right now. What the source does not give is called unavailable, never guessed. */
+function MarketData({ d, isIndex }: { d: StockView['data']; isIndex: boolean }) {
+  const no = d.token ? 'Unavailable right now' : 'Needs the token';
+  const rows: [string, string][] = [
+    ['Last trade on NSE', d.traded ? d.traded.slice(11, 19) : 'None today'],
+    ['Price last read', d.read ? d.read.slice(11, 19) : 'Not yet'],
+    ['Yesterday’s close', price(d.prev)],
+    ...(isIndex
+      ? []
+      : ([
+          ['Best buyer', d.book && d.book.bid > 0 ? `${price(d.book.bid)} for ${count(d.book.bidQty)}` : no],
+          ['Best seller', d.book && d.book.ask > 0 ? `${price(d.book.ask)} for ${count(d.book.askQty)}` : no],
+          ['Spread between them', d.book?.spread != null ? `${price(d.book.spread)} (${d.book.spreadPct!.toFixed(2)}%)` : no],
+          ['NSE allows today', d.band ? `${price(d.band[0])} to ${price(d.band[1])}` : no],
+          ['Shares traded today', count(d.vol)],
+          ['Usual in a day', d.avgVol ? count(d.avgVol) : 'Unavailable'],
+        ] as [string, string][])),
+  ];
+  return (
+    <section className="panel">
+      <h3>
+        Market data <Tag f={d.fresh} plain />
+      </h3>
+      {d.odd !== null && (
+        <Notice>A price of {price(d.odd)} just came in, far from the last one. It is not used until a second trade says the same.</Notice>
+      )}
+      <dl>
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {!d.token && !isIndex && (
+        <p className="soft sm">
+          Buyer, seller and limits come with the <a href="#/settings">free Upstox token</a>.
+        </p>
+      )}
+    </section>
   );
 }

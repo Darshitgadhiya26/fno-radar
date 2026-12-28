@@ -1,5 +1,7 @@
 import { Bars, DAY, dayOf, emptyBars, isoDay } from './core';
+import type { Fresh } from './health';
 import { random } from './proof';
+import { poor } from './quality';
 
 /**
  * Trades that last days or months, from daily candles. Every rule looks only at finished days, and a signal is acted on at the next
@@ -125,9 +127,10 @@ export function toDaily(rows: number[][]): Bars {
 }
 
 /** What to do with a new call at the price of this moment. It never says to enter on a price that is old or was not read today. */
-export function enterStep(x: { dir: number; lo: number; hi: number }, q: { ltp: number; seen: { fresh: string } } | null) {
+export function enterStep(x: { dir: number; lo: number; hi: number }, q: { ltp: number; seen: { fresh: Fresh } } | null) {
   if (!q) return 'No price' as const;
-  if (q.seen.fresh === 'old') return 'Old price' as const;
+  if (q.seen.fresh === 'none') return 'No price' as const;
+  if (poor(q.seen.fresh)) return 'Old price' as const;
   if (q.ltp >= x.lo && q.ltp <= x.hi) return 'Enter now' as const;
   return x.dir * (q.ltp - (x.dir > 0 ? x.hi : x.lo)) > 0 ? ('Missed' as const) : ('Wait' as const);
 }

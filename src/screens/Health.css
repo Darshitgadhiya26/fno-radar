@@ -55,6 +55,22 @@
     justify-content: space-between;
     gap: 10px;
   }
+  :scope ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+    max-height: 340px;
+    overflow-y: auto;
+  }
+  :scope ol li {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  :scope dt .sm {
+    flex-basis: 100%;
+  }
   :scope li a {
     text-decoration: none;
     font-weight: 600;

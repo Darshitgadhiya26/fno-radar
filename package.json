@@ -1,13 +1,13 @@
 {
   "name": "fno-radar",
-  "version": "5.0.0-1",
+  "version": "6.0.0-1",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "vite --open",
     "check": "tsc --noEmit",
     "build": "tsc --noEmit && vite build && node tools/onefile.mjs",
-    "test": "node test/selftest.mjs && node test/ideas.mjs"
+    "test": "node test/selftest.mjs && node test/ideas.mjs && node test/baseline.mjs && node test/quality.mjs"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.34",

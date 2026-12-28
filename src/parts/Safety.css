@@ -17,7 +17,9 @@
     background: var(--amber-bg);
     color: var(--amber);
   }
-  :scope.old {
+  :scope.old,
+  :scope.off,
+  :scope.bad {
     background: var(--short-bg);
     color: var(--short);
   }

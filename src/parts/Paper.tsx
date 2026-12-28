@@ -2,6 +2,7 @@ import { ReactNode, useState } from 'react';
 import { PaperTrade, PaperView, clock, cx, day, errorText, price, rupees, signed, useApi } from '../api';
 import { Button, Notice } from '../design/kit';
 import { DELAYED, LIVE, Seen } from '../engine/health';
+import { QUALITY } from '../engine/quality';
 import { useCall, useNow } from '../hooks';
 import { Bells } from './Idea';
 import { Flash } from './Parts';
@@ -35,15 +36,25 @@ export function Age({ of: s, plain }: { of: Seen | null | undefined; /** Only th
     );
   }
   const trade = now - s.traded;
-  const state = s.traded > 0 && trade <= LIVE + 2000 ? 'live' : s.traded > 0 && trade <= DELAYED ? 'delayed' : 'old';
+  // Between two answers of the engine the seconds go on, so the age is worked out here. A broken connection or a strange price comes from the engine
+  const state =
+    s.fresh === 'off' || s.fresh === 'bad'
+      ? s.fresh
+      : s.traded > 0 && trade <= LIVE + 2000
+        ? 'live'
+        : s.traded > 0 && trade <= DELAYED
+          ? 'delayed'
+          : 'old';
   return (
     <span
       className={cx('part c-age', state)}
       title={s.traded ? `Last trade at ${new Date(s.traded).toISOString().slice(11, 19)}` : undefined}
     >
       <i aria-hidden="true" />
-      {!plain && <b>{{ live: 'Live', delayed: 'Delayed', old: 'Old' }[state]}</b>}
-      <span>refreshed {now - s.read < 1500 ? 'now' : `${span(now - s.read)} ago`}</span>
+      {!plain && <b>{QUALITY[state]}</b>}
+      <span>
+        {state === 'bad' ? 'a new price is being checked' : `refreshed ${now - s.read < 1500 ? 'now' : `${span(now - s.read)} ago`}`}
+      </span>
     </span>
   );
 }

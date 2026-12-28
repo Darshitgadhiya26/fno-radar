@@ -30,12 +30,18 @@
   :scope.delayed b {
     color: var(--amber);
   }
-  :scope.old i {
+  :scope.old i,
+  :scope.off i,
+  :scope.bad i {
     background: var(--short);
     border-radius: 1px;
   }
   :scope.old,
-  :scope.old b {
+  :scope.old b,
+  :scope.off,
+  :scope.off b,
+  :scope.bad,
+  :scope.bad b {
     color: var(--short);
   }
 }

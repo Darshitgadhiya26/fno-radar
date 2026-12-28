@@ -1,0 +1,308 @@
+{
+ "pages": [
+  "market",
+  "today",
+  "swing",
+  "long",
+  "paper",
+  "signals",
+  "stocks",
+  "stock",
+  "options",
+  "strategy",
+  "charts",
+  "sectors",
+  "oi",
+  "risk",
+  "trades",
+  "practice",
+  "alerts",
+  "costs",
+  "proof",
+  "health",
+  "settings",
+  "learn"
+ ],
+ "menu": [
+  [
+   "market",
+   "Market"
+  ],
+  [
+   "today",
+   "Today"
+  ],
+  [
+   "swing",
+   "Swing"
+  ],
+  [
+   "long",
+   "Long term"
+  ],
+  [
+   "paper",
+   "Paper trades"
+  ],
+  [
+   "signals",
+   "Signals"
+  ],
+  [
+   "stocks",
+   "Stocks"
+  ],
+  [
+   "options",
+   "Options"
+  ],
+  [
+   "strategy",
+   "Strategy builder"
+  ],
+  [
+   "charts",
+   "Multi chart"
+  ],
+  [
+   "sectors",
+   "Sectors"
+  ],
+  [
+   "oi",
+   "OI build-up"
+  ],
+  [
+   "learn",
+   "Learn"
+  ],
+  [
+   "risk",
+   "Risk Manager"
+  ],
+  [
+   "trades",
+   "Journal"
+  ],
+  [
+   "practice",
+   "Practice"
+  ],
+  [
+   "alerts",
+   "Alerts"
+  ],
+  [
+   "costs",
+   "Costs"
+  ],
+  [
+   "proof",
+   "Track record"
+  ],
+  [
+   "health",
+   "Data Health"
+  ],
+  [
+   "settings",
+   "Settings"
+  ]
+ ],
+ "calls": [
+  "addAlert",
+  "addOwn",
+  "backup",
+  "checkIdea",
+  "checkOwn",
+  "checkStrategy",
+  "checkSwing",
+  "checkTake",
+  "closeTrade",
+  "companyState",
+  "dropAlert",
+  "dropOwn",
+  "habits",
+  "health",
+  "hidden",
+  "lock",
+  "long",
+  "market",
+  "note",
+  "oi",
+  "oiView",
+  "options",
+  "paper",
+  "proof",
+  "refreshPaper",
+  "reload",
+  "replay",
+  "restore",
+  "retry",
+  "saveSettings",
+  "scanOi",
+  "search",
+  "settings",
+  "share",
+  "snapshot",
+  "star",
+  "start",
+  "stock",
+  "straddle",
+  "swing",
+  "swingBuiltIn",
+  "swingProof",
+  "swingTest",
+  "take",
+  "takeIdea",
+  "takeOwn",
+  "takeStrategy",
+  "takeSwing",
+  "testHere",
+  "today",
+  "trades",
+  "unlock",
+  "useBuiltIn"
+ ],
+ "settings": [
+  "brokerage",
+  "capital",
+  "costPct",
+  "dailyLossPct",
+  "maxOpen",
+  "maxTradesPerDay",
+  "minScore",
+  "optionCostPct",
+  "riskPct",
+  "signalAlerts",
+  "sound",
+  "testDays",
+  "testStocks",
+  "token",
+  "voice"
+ ],
+ "stored": [
+  "alerts",
+  "c2:",
+  "calls1",
+  "co1:",
+  "d1:",
+  "holidays",
+  "lists2",
+  "lists3",
+  "lock",
+  "own1",
+  "plan1",
+  "proof2",
+  "record3",
+  "rules2",
+  "spent",
+  "swing1",
+  "t1:",
+  "trades2",
+  "watch"
+ ],
+ "remembered": [
+  "charts",
+  "chartsN",
+  "design",
+  "dock",
+  "lang",
+  "learnt",
+  "menu",
+  "screens",
+  "steps",
+  "studies",
+  "swingPractice",
+  "theme",
+  "todayPractice"
+ ],
+ "strategies": [
+  "Long call",
+  "Bull call spread",
+  "Bull put spread",
+  "Long put",
+  "Bear put spread",
+  "Bear call spread",
+  "Long straddle",
+  "Long strangle",
+  "Iron condor",
+  "Iron butterfly",
+  "Short strangle"
+ ],
+ "filters": [
+  "Strong all day",
+  "Weak all day",
+  "Volume surge",
+  "Gap up holding",
+  "Gap down holding",
+  "Oversold",
+  "Quiet, room to move"
+ ],
+ "studies": [
+  [
+   "super",
+   "Supertrend"
+  ],
+  [
+   "bands",
+   "Bollinger"
+  ],
+  [
+   "ema50",
+   "EMA 50"
+  ],
+  [
+   "rsi",
+   "RSI"
+  ]
+ ],
+ "lessons": [
+  "market",
+  "today",
+  "swing",
+  "long",
+  "paper",
+  "signals",
+  "stocks",
+  "stock",
+  "options",
+  "strategy",
+  "charts",
+  "sectors",
+  "oi",
+  "trades",
+  "practice",
+  "alerts",
+  "risk",
+  "health",
+  "costs",
+  "proof",
+  "settings"
+ ],
+ "designs": [
+  "pro",
+  "astryx"
+ ],
+ "menus": [
+  "auto",
+  "bottom",
+  "side"
+ ],
+ "signals": [
+  "leaders",
+  "opening",
+  "level",
+  "trend",
+  "pullback",
+  "snapback"
+ ],
+ "swingRules": [
+  "breakout",
+  "pullback",
+  "dip",
+  "leader",
+  "squeeze",
+  "hold"
+ ]
+}

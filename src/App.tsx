@@ -147,9 +147,11 @@ export function App() {
             >
               <span>
                 Loading {s.done} of {s.total} stocks.{' '}
-                {s.done < 225
-                  ? 'F&O stocks come first and take about 2 minutes.'
-                  : 'Stocks outside F&O fill in over the next hour, busiest first.'}
+                {s.full
+                  ? 'The rest follows when the price service allows it again.'
+                  : s.done < 225
+                    ? 'F&O stocks come first and take about 2 minutes.'
+                    : 'Stocks outside F&O fill in over the next hour, busiest first.'}
               </span>
               <i>
                 <b style={{ width: `${(100 * s.done) / s.total}%` }} />

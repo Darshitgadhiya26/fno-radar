@@ -1,6 +1,8 @@
 /** Times are IST wall-clock milliseconds: read them with UTC methods and you get the Indian clock. */
 export const MIN = 60_000, DAY = 86_400_000, BAR = 5 * MIN;
 export const OPEN = 555, CLOSE = 930, LAST_ENTRY = 885, SQUARE_OFF = 915; // minutes after midnight
+/** Futures and options trade ten minutes longer than shares, since 3 August 2026. */
+export const FO_CLOSE = 940;
 export const istNow = () => Date.now() + 330 * MIN;
 export const dayOf = (t: number) => Math.floor(t / DAY);
 export const minuteOf = (t: number) => (t % DAY) / MIN;
