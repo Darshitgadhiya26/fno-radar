@@ -1,0 +1,243 @@
+FNO RADAR V6 - REPORT PHASE 0 AND 1
+28 Dec 2026, version 6.0.0-1
+
+Preview:
+https://indian-fno-radar-git-fno-radar-v6-darshitgadhiya26s-projects.vercel.app
+It needs your Vercel login. Your live site is
+still V5, unchanged.
+
+==============================================
+SHORT
+==============================================
+- The check of V5 found 14 faults in the data
+  part. Each one was shown with a test first,
+  and each one is fixed on the preview.
+- The most important one: without a token,
+  prices are 25 to 85 seconds old. V5 called
+  many of them Live. My earlier texts about
+  fresh prices were wrong at this point. I
+  measured it today with real prices.
+- No page, button, setting or saved trade was
+  lost.
+- Four things can only be proved with your
+  free Upstox token.
+
+==============================================
+WHAT CHANGED, AND WHY
+==============================================
+
+A. Label on every price
+Works today: Live, Delayed, Old and Closed on
+  each price.
+Problem: Prices from one-minute candles were
+  called Live, some without a known trade
+  time.
+Change: Six states: Live, Delayed, Stale,
+  Disconnected, Invalid, No data. Live only
+  when every trade arrives at once, so with
+  the token.
+Stays: Same place, same colours. A paper trade
+  is still allowed up to two minutes after the
+  last trade.
+Tested: Raw Upstox data at 14:58:24 and
+  15:00:02, unit tests, price service cut off.
+
+B. Strange prices
+Works today: The newest price is shown.
+Problem: One wrong price (100, then 1) was
+  shown and closed a paper trade.
+Change: A far jump, a price outside the limits
+  of NSE or a time in the future waits until a
+  later trade says the same.
+Stays: Real jumps still come through with the
+  second trade.
+Tested: Tests with shares, indices, India VIX
+  and options, up and down.
+
+C. Signals
+Works today: Six signal types on finished
+  5-minute candles.
+Problem: They were worked out 4 seconds after
+  the end. The last minute was still missing:
+  25,349.40 at 15:00:02, 25,343.80 at
+  15:00:31.
+Change: The app waits 30 seconds.
+Stays: The rules, numbers and test results of
+  all signals are the same.
+Tested: Test with a made-up clock, and all old
+  signal tests.
+
+D. Paper trades
+Works today: They end at the stop loss, the
+  exits or 15:15.
+Problem: Without token a touch of the stop
+  inside a minute was only seen after a
+  reload. Results looked too good.
+Change: Highest and lowest price of each
+  minute are checked, by the same rules as
+  after a reload.
+Stays: Old trades, charges and the journal are
+  untouched.
+Tested: 6 tests, and one trade with real
+  prices: HDFCBANK, 786 shares, bought at
+  857.60, closed by itself at 15:15 at 858.80,
+  result +387 rupees after 557 costs.
+
+E. Loading
+Works today: F&O shares first, then the
+  others.
+Problem: The Nifty got old after opening. A
+  reload showed 81 of 519 shares when the
+  limit was nearly used up. After an outage
+  shares waited up to 10 minutes.
+Change: The Nifty has reads of its own. Saved
+  prices come first. After an outage
+  everything is read again at once.
+Stays: The total stays under the limit of
+  Upstox.
+Tested: Live: 521 of 521 shares right after a
+  reload.
+
+F. Futures and options until 15:40
+Works today: Prices until 15:30.
+Problem: Since 3 Aug 2026 NSE trades them
+  until 15:40.
+Change: They are read and can be closed until
+  15:40. The Options page says so, and shows
+  how old its oldest price is.
+Stays: Shares still end at 15:30, one-day
+  trades at 15:15.
+Tested: Tests at 15:35 and 15:41, and live
+  today: the Nifty 25350 call moved from
+  206.25 to 212.65 after 15:30.
+
+G. Saved data
+Works today: Everything is saved in your
+  browser.
+Problem: A full storage could lose a trade
+  without a word.
+Change: Old price files are deleted first,
+  trades stay, and a message comes. The app
+  asks the browser to protect its data.
+Stays: All old data opens. A V5 browser was
+  switched to V6: trade, capital, watchlist,
+  alert and settings were there.
+Tested: Tests, and the switch in a browser.
+
+H. Data Health and Stock page
+Works today: Source, age, missing candles.
+Problem: No answer time, no reason for
+  problems, no list of what is not available.
+Change: New: answer time, strange prices,
+  saved data, what Upstox gives and does not
+  give, diary. Stock page: last trade, buyer,
+  seller, spread and limits (token).
+Stays: Everything that stood there.
+Tested: Both designs, phone and computer.
+
+==============================================
+THE 12 POINTS
+==============================================
+
+1. FINISHED
+- Phase 0: inventory of 22 pages, 53 engine
+  calls, 15 settings and all saved keys. 15
+  checks compare every new version with it.
+- Phase 0: safe copy, list of faults, table of
+  dependencies, master checklist with 523
+  points.
+- Phase 1: quality label, strange prices, time
+  of each price, missing and damaged candles,
+  retry, limits, diary, safe storage.
+
+2. PARTLY FINISHED (needs your token)
+- Prices trade by trade, and subscribing only
+  to what is on the page
+- Buyer, seller, spread, limits of NSE
+- Greeks from the exchange feed
+- Message before the token ends
+
+3. NOT FINISHED
+- Delivery volume, dates of coming results and
+  economic events: Upstox does not give them.
+  The app says so.
+- All points of phases 2 to 8, see the
+  checklist
+
+4. CHANGED FILES
+- Engine: scanner, feed, health, store,
+  trades, swing, core. New: quality
+- Pages: Health, Stock, Options, Strategy
+  builder, Paper, Settings, Stocks, Journal,
+  Market, Learn texts
+- Parts: Paper, Safety. Also App, api, README
+- Tests: new baseline and quality
+
+5. NEW LIBRARIES
+- None
+
+6. SAVED DATA
+- One new entry, the diary (at most 200
+  lines). Nothing old was changed or removed.
+
+7. PRICE SERVICE
+- No service removed or added. The live
+  connection now asks for buyer, seller and
+  Greeks of what is on the page (token).
+
+8. TESTS
+- 179 checks pass: 117 old ones, 15 of the
+  inventory, 47 new ones
+- Type check without errors. No known security
+  hole in the libraries.
+
+9. OLD FEATURES
+- All 22 pages were compared, V5 beside V6: 2
+  designs, phone and computer. Nothing is
+  missing. Only words changed, for example Old
+  is now Stale.
+- No page is wider than the screen, no error
+  message.
+
+10. KNOWN AND OPEN
+- Without token each option is read only every
+  one to three minutes
+- Expiry: NSE uses the average of the last 30
+  minutes since 7 Dec 2026, the paper trade
+  still the last price (phase 4)
+- A one-day share trade that ran while the
+  site was closed ends exactly at the stop,
+  also after a jump (phase 4)
+- Price alerts see one price a minute without
+  token (phase 8)
+- First opening of a day: smaller shares can
+  wait up to 30 minutes because of the limit
+  of Upstox. Data Health shows it.
+- Many reloads in half an hour use up the
+  limit. A message says so.
+
+11. SAFETY
+- No secret in GitHub, whole history searched
+- The token stays in your browser. The diary
+  holds no token, no amounts, no trades.
+- No real orders. Preview and live site are
+  behind your login.
+- Still open for everyone: the old version 4
+  page on GitHub. I need your yes to take it
+  offline.
+
+12. WHERE IT RUNS
+- Preview: branch fno-radar-v6
+- Live: branch fno-radar-v5, unchanged
+- The preview has its own storage. To see your
+  trades there, save a backup on the live site
+  (Settings) and load it in the preview.
+
+==============================================
+WHAT I NEED FROM YOU
+==============================================
+- Look at the preview. Then say yes, and V6
+  Phase 1 goes to your live site.
+- The free Upstox token, typed by yourself in
+  Settings, never here in the chat. Then the
+  four open points can be checked.
