@@ -79,7 +79,7 @@ Change: Highest and lowest price of each
   after a reload.
 Stays: Old trades, charges and the journal are
   untouched.
-Tested: 6 tests, and one trade with real
+Tested: 5 tests, and one trade with real
   prices: HDFCBANK, 786 shares, bought at
   857.60, closed by itself at 15:15 at 858.80,
   result +387 rupees after 557 costs.
